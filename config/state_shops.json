@@ -1,0 +1,373 @@
+{
+  "fixed_products": [
+    {
+      "id": "fixed-01",
+      "name": "고정 역할 상품 1",
+      "role_id": "",
+      "price": null,
+      "description": ""
+    },
+    {
+      "id": "fixed-02",
+      "name": "고정 역할 상품 2",
+      "role_id": "",
+      "price": null,
+      "description": ""
+    },
+    {
+      "id": "fixed-03",
+      "name": "고정 역할 상품 3",
+      "role_id": "",
+      "price": null,
+      "description": ""
+    },
+    {
+      "id": "fixed-04",
+      "name": "고정 역할 상품 4",
+      "role_id": "",
+      "price": null,
+      "description": ""
+    },
+    {
+      "id": "fixed-05",
+      "name": "고정 역할 상품 5",
+      "role_id": "",
+      "price": null,
+      "description": ""
+    },
+    {
+      "id": "fixed-06",
+      "name": "고정 역할 상품 6",
+      "role_id": "",
+      "price": null,
+      "description": ""
+    },
+    {
+      "id": "fixed-07",
+      "name": "고정 역할 상품 7",
+      "role_id": "",
+      "price": null,
+      "description": ""
+    },
+    {
+      "id": "fixed-08",
+      "name": "고정 역할 상품 8",
+      "role_id": "",
+      "price": null,
+      "description": ""
+    },
+    {
+      "id": "fixed-09",
+      "name": "고정 역할 상품 9",
+      "role_id": "",
+      "price": null,
+      "description": ""
+    }
+  ],
+  "monthly_products": {
+    "2026-12": {
+      "1": [
+        {
+          "id": "2026-12-01-1",
+          "name": "지역 01 한정 역할 상품 1",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-01-2",
+          "name": "지역 01 한정 역할 상품 2",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-01-3",
+          "name": "지역 01 한정 역할 상품 3",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-01-4",
+          "name": "지역 01 한정 역할 상품 4",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        }
+      ],
+      "2": [
+        {
+          "id": "2026-12-02-1",
+          "name": "지역 02 한정 역할 상품 1",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-02-2",
+          "name": "지역 02 한정 역할 상품 2",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-02-3",
+          "name": "지역 02 한정 역할 상품 3",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-02-4",
+          "name": "지역 02 한정 역할 상품 4",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        }
+      ],
+      "3": [
+        {
+          "id": "2026-12-03-1",
+          "name": "지역 03 한정 역할 상품 1",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-03-2",
+          "name": "지역 03 한정 역할 상품 2",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-03-3",
+          "name": "지역 03 한정 역할 상품 3",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-03-4",
+          "name": "지역 03 한정 역할 상품 4",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        }
+      ],
+      "4": [
+        {
+          "id": "2026-12-04-1",
+          "name": "지역 04 한정 역할 상품 1",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-04-2",
+          "name": "지역 04 한정 역할 상품 2",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-04-3",
+          "name": "지역 04 한정 역할 상품 3",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-04-4",
+          "name": "지역 04 한정 역할 상품 4",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        }
+      ],
+      "5": [
+        {
+          "id": "2026-12-05-1",
+          "name": "지역 05 한정 역할 상품 1",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-05-2",
+          "name": "지역 05 한정 역할 상품 2",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-05-3",
+          "name": "지역 05 한정 역할 상품 3",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-05-4",
+          "name": "지역 05 한정 역할 상품 4",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        }
+      ],
+      "6": [
+        {
+          "id": "2026-12-06-1",
+          "name": "지역 06 한정 역할 상품 1",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-06-2",
+          "name": "지역 06 한정 역할 상품 2",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-06-3",
+          "name": "지역 06 한정 역할 상품 3",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-06-4",
+          "name": "지역 06 한정 역할 상품 4",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        }
+      ],
+      "7": [
+        {
+          "id": "2026-12-07-1",
+          "name": "지역 07 한정 역할 상품 1",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-07-2",
+          "name": "지역 07 한정 역할 상품 2",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-07-3",
+          "name": "지역 07 한정 역할 상품 3",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-07-4",
+          "name": "지역 07 한정 역할 상품 4",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        }
+      ],
+      "8": [
+        {
+          "id": "2026-12-08-1",
+          "name": "지역 08 한정 역할 상품 1",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-08-2",
+          "name": "지역 08 한정 역할 상품 2",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-08-3",
+          "name": "지역 08 한정 역할 상품 3",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-08-4",
+          "name": "지역 08 한정 역할 상품 4",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        }
+      ],
+      "9": [
+        {
+          "id": "2026-12-09-1",
+          "name": "지역 09 한정 역할 상품 1",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-09-2",
+          "name": "지역 09 한정 역할 상품 2",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-09-3",
+          "name": "지역 09 한정 역할 상품 3",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-09-4",
+          "name": "지역 09 한정 역할 상품 4",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        }
+      ],
+      "10": [
+        {
+          "id": "2026-12-10-1",
+          "name": "지역 10 한정 역할 상품 1",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-10-2",
+          "name": "지역 10 한정 역할 상품 2",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-10-3",
+          "name": "지역 10 한정 역할 상품 3",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        },
+        {
+          "id": "2026-12-10-4",
+          "name": "지역 10 한정 역할 상품 4",
+          "role_id": "",
+          "price": null,
+          "description": ""
+        }
+      ]
+    }
+  },
+  "limited_rotation_months": 3,
+  "limited_rotation_anchor": "2026-12"
+}

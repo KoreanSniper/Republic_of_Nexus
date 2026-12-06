@@ -1,0 +1,10 @@
+{
+  "database": "data/orbit/orbit.db",
+  "media_folder": "data/orbit/media",
+  "radio_folder": "asset/orbit/radio",
+  "radio_schedule": "config/orbit_radio.json",
+  "nexus_database": "data/nexus.db",
+  "anthem_path": "asset/orbit/anthem.mp3",
+  "ffmpeg": "ffmpeg",
+  "ffprobe": "ffprobe"
+}

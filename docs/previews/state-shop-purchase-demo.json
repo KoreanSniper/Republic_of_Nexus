@@ -1,0 +1,51 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus | 전액 국고 귀속 · 수수료 없음 · 5분 내 확인"
+      },
+      "fields": [
+        {
+          "inline": false,
+          "name": "지급 역할",
+          "value": "<@&9000>"
+        },
+        {
+          "inline": false,
+          "name": "최종 결제 금액",
+          "value": "**100 Nex**"
+        },
+        {
+          "inline": false,
+          "name": "구매 전 잔액",
+          "value": "1,000 Nex"
+        },
+        {
+          "inline": false,
+          "name": "구매 후 잔액",
+          "value": "900 Nex"
+        }
+      ],
+      "flags": 0,
+      "color": 13938487,
+      "type": "rich",
+      "description": "**미리보기 역할 상품** · Nexus",
+      "title": "🛒 역할 상품 구매 확인"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 3,
+          "disabled": false,
+          "label": "구매 확정",
+          "custom_id": "nexus:state-purchase:00000000000000000000000000000000"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}

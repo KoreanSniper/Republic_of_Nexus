@@ -1,0 +1,28 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus | 주문번호 000000000000"
+      },
+      "fields": [
+        {
+          "inline": true,
+          "name": "상품",
+          "value": "미리보기 역할 상품"
+        },
+        {
+          "inline": true,
+          "name": "금액",
+          "value": "100 Nex"
+        }
+      ],
+      "flags": 0,
+      "color": 5763719,
+      "type": "rich",
+      "description": "결제와 역할 지급이 완료되었습니다.",
+      "title": "✅ 구매 완료"
+    }
+  ],
+  "components": [],
+  "flags": 64
+}

@@ -1,0 +1,214 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus | 1/1페이지"
+      },
+      "flags": 0,
+      "color": 3447003,
+      "type": "rich",
+      "description": "📍 전체 지역 · 검색 결과 1개 · 모든 영업 상태\n\n**검사 상점**\n📍 Nexus · 영업 중 · 상품 1종",
+      "title": "🔎 상점 검색"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 3,
+          "custom_id": "cc5103620da4fc5c5ee44c2ae9ae6632",
+          "min_values": 1,
+          "max_values": 1,
+          "disabled": false,
+          "required": true,
+          "placeholder": "방문할 상점 선택",
+          "options": [
+            {
+              "label": "검사 상점 | Nexus",
+              "value": "1",
+              "default": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 3,
+          "custom_id": "9bad91c626b493aaee74cc3270dcc42e",
+          "min_values": 1,
+          "max_values": 1,
+          "disabled": false,
+          "required": true,
+          "placeholder": "지역 선택",
+          "options": [
+            {
+              "label": "전체 지역",
+              "value": "0",
+              "default": true
+            },
+            {
+              "label": "Nexus",
+              "value": "1",
+              "default": false
+            },
+            {
+              "label": "Arden",
+              "value": "2",
+              "default": false
+            },
+            {
+              "label": "Velois",
+              "value": "3",
+              "default": false
+            },
+            {
+              "label": "Lumière",
+              "value": "4",
+              "default": false
+            },
+            {
+              "label": "Monterre",
+              "value": "5",
+              "default": false
+            },
+            {
+              "label": "Serein",
+              "value": "6",
+              "default": false
+            },
+            {
+              "label": "Valen",
+              "value": "7",
+              "default": false
+            },
+            {
+              "label": "Norvel",
+              "value": "8",
+              "default": false
+            },
+            {
+              "label": "Ester",
+              "value": "9",
+              "default": false
+            },
+            {
+              "label": "Solea",
+              "value": "10",
+              "default": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 3,
+          "custom_id": "46d431c5b76dc5a736cc81e4a51a151a",
+          "min_values": 1,
+          "max_values": 1,
+          "disabled": false,
+          "required": true,
+          "placeholder": "영업 상태",
+          "options": [
+            {
+              "label": "모든 영업 상태",
+              "value": "all",
+              "default": true
+            },
+            {
+              "label": "영업 중",
+              "value": "open",
+              "default": false
+            },
+            {
+              "label": "영업 종료",
+              "value": "resting",
+              "default": false
+            },
+            {
+              "label": "이전 중",
+              "value": "moving",
+              "default": false
+            },
+            {
+              "label": "운영 정지",
+              "value": "suspended",
+              "default": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 3,
+          "custom_id": "8f0050d872d5d86987a4331471b17519",
+          "min_values": 1,
+          "max_values": 1,
+          "disabled": false,
+          "required": true,
+          "placeholder": "정렬",
+          "options": [
+            {
+              "label": "이름순",
+              "value": "name",
+              "default": true
+            },
+            {
+              "label": "최근 개설순",
+              "value": "recent",
+              "default": false
+            },
+            {
+              "label": "판매량순",
+              "value": "sales",
+              "default": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": true,
+          "label": "이전",
+          "custom_id": "previous"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": true,
+          "label": "다음",
+          "custom_id": "next"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "검색",
+          "custom_id": "query"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "새로고침",
+          "custom_id": "refresh"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}

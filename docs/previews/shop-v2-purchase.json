@@ -1,0 +1,85 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus | 정수 Nex · 확정 시 가격/재고/위치/잔액/시민 자격 재검사"
+      },
+      "fields": [
+        {
+          "inline": true,
+          "name": "개당 가격",
+          "value": "10 Nex"
+        },
+        {
+          "inline": true,
+          "name": "구매 수량",
+          "value": "4개"
+        },
+        {
+          "inline": true,
+          "name": "상품 금액",
+          "value": "40 Nex"
+        },
+        {
+          "inline": true,
+          "name": "거래세 · 판매자 부담",
+          "value": "2 Nex"
+        },
+        {
+          "inline": true,
+          "name": "판매자 수익",
+          "value": "38 Nex"
+        },
+        {
+          "inline": true,
+          "name": "최종 결제 금액",
+          "value": "**40 Nex**"
+        },
+        {
+          "inline": true,
+          "name": "구매 전 잔액",
+          "value": "10,000 Nex"
+        },
+        {
+          "inline": true,
+          "name": "구매 후 잔액",
+          "value": "9,960 Nex"
+        }
+      ],
+      "flags": 0,
+      "color": 5763719,
+      "type": "rich",
+      "description": "**🍞 식빵**",
+      "title": "🛒 상품 구매 확인"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 3,
+          "disabled": false,
+          "label": "구매 확정",
+          "custom_id": "confirm"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "수량 변경",
+          "custom_id": "quantity"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "취소",
+          "custom_id": "cancel"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}

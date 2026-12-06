@@ -1,0 +1,115 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus | 점주 전용 대시보드"
+      },
+      "fields": [
+        {
+          "inline": true,
+          "name": "오늘 순매출",
+          "value": "0 Nex"
+        },
+        {
+          "inline": true,
+          "name": "누적 순매출",
+          "value": "0 Nex"
+        },
+        {
+          "inline": true,
+          "name": "등록 상품",
+          "value": "1종"
+        },
+        {
+          "inline": true,
+          "name": "오늘 판매량",
+          "value": "0개"
+        },
+        {
+          "inline": false,
+          "name": "이전·양도",
+          "value": "즉시 이전비 100 Nex\n양도 요청은 600초 후 만료됩니다. 수락 전 취소할 수 있습니다.\n양도해도 과거 판매 수익은 이전하지 않습니다."
+        }
+      ],
+      "flags": 0,
+      "color": 13938487,
+      "type": "rich",
+      "description": "**영업 중** · 📍 Nexus\n점주 <@101>\n등록된 소개가 없습니다.",
+      "title": "⚙️ 상점 설정 — 검사 상점"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "이름·소개 변경",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:08b3f6a6:identity"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "상점 이미지",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:08b3f6a6:image"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "영업 종료",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:08b3f6a6:business"
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "상점 이전",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:08b3f6a6:relocate"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "상점 양도",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:08b3f6a6:transfer"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "대기 양도·취소",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:08b3f6a6:pending"
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "상점 폐점",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:08b3f6a6:close"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "돌아가기",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:08b3f6a6:back"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}

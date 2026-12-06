@@ -1,0 +1,26 @@
+{
+  "embeds": [
+    {
+      "flags": 0,
+      "color": 3447003,
+      "type": "rich",
+      "description": "**Nexus 상점**\n신설 조건을 확인한 뒤 확정해주세요.\n신설비 100 Nex → 국고\n본인의 거주지에 개인 상점으로 신설됩니다. 시민당 최대 3개입니다.",
+      "title": "🏪 상점 신설"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 3,
+          "disabled": false,
+          "label": "상점 신설 확정",
+          "custom_id": "7c536b2759051d2f9f76a710620e7328"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}

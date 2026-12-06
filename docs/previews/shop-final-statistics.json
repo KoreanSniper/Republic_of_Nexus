@@ -1,0 +1,118 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus | 손익 = 순매출 - 입고비 - 운영비 · 그래프 1일 간격"
+      },
+      "fields": [
+        {
+          "inline": true,
+          "name": "총매출",
+          "value": "20 Nex"
+        },
+        {
+          "inline": true,
+          "name": "세후 순매출",
+          "value": "19 Nex"
+        },
+        {
+          "inline": true,
+          "name": "납부 거래세",
+          "value": "1 Nex"
+        },
+        {
+          "inline": true,
+          "name": "입고 비용",
+          "value": "0 Nex"
+        },
+        {
+          "inline": true,
+          "name": "기타 운영비",
+          "value": "0 Nex"
+        },
+        {
+          "inline": true,
+          "name": "영업 손익",
+          "value": "19 Nex"
+        },
+        {
+          "inline": false,
+          "name": "총판매량",
+          "value": "2개"
+        },
+        {
+          "inline": false,
+          "name": "상품별 판매량",
+          "value": "식빵 · 2개 · 20 Nex"
+        }
+      ],
+      "flags": 0,
+      "color": 3066993,
+      "type": "rich",
+      "description": "최근 7일 · 한국 시간 기준",
+      "title": "📊 상점 매출 통계"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": true,
+          "label": "최근 7일",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:d7f10125:7"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "최근 30일",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:d7f10125:30"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "전체 기간",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:d7f10125:all"
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": true,
+          "label": "이전 상품",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:d7f10125:previous"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": true,
+          "label": "다음 상품",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:d7f10125:next"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "매출 그래프",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:d7f10125:graph"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "돌아가기",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:d7f10125:back"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}

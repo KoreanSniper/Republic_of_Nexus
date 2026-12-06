@@ -1,0 +1,165 @@
+{
+  "shop_policy": {
+    "enabled": true,
+    "registration_fee": 500,
+    "maximum_per_operator": 3,
+    "cash_account": "operator",
+    "consumer_trade_tax_bps": 300,
+    "tax_payer": "seller",
+    "additional_fee": 0,
+    "close_return_stock": true,
+    "registration_fee_refund": false,
+    "transfer_requires_acceptance": true,
+    "same_region_only": true,
+    "maximum_products": 25,
+    "name_minimum": 2,
+    "name_maximum": 30,
+    "description_maximum": 300,
+    "maximum_purchase_quantity": 1000,
+    "maximum_stock": 100000,
+    "minimum_price": 1,
+    "maximum_price": 1000000,
+    "relocation_fee": 100,
+    "transfer_expiration_seconds": 600,
+    "confirmation_timeout_seconds": 120,
+    "shops_per_page": 5,
+    "products_per_page": 5,
+    "allow_free_stock": false,
+    "allow_inventory_supply": true,
+    "allow_product_transfer": true,
+    "allow_shop_transfer": true,
+    "allow_self_purchase": false
+  },
+  "consumption_policy": {
+    "enabled": true,
+    "goods": [
+      "potato",
+      "bread"
+    ],
+    "currency_reward": 0,
+    "missing_consumption_penalty": false
+  },
+  "goods": [
+    {
+      "id": "wheat",
+      "name": "밀",
+      "category": "원자재",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    },
+    {
+      "id": "potato",
+      "name": "감자",
+      "category": "원자재",
+      "supply_price": 1,
+      "consumable": true,
+      "is_active": true,
+      "emoji": "🥔"
+    },
+    {
+      "id": "wood",
+      "name": "목재",
+      "category": "원자재",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    },
+    {
+      "id": "iron_ore",
+      "name": "철광석",
+      "category": "원자재",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    },
+    {
+      "id": "copper_ore",
+      "name": "구리광석",
+      "category": "원자재",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    },
+    {
+      "id": "coal",
+      "name": "석탄",
+      "category": "원자재",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    },
+    {
+      "id": "steel",
+      "name": "철강",
+      "category": "가공품",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    },
+    {
+      "id": "copper",
+      "name": "구리",
+      "category": "가공품",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    },
+    {
+      "id": "machine",
+      "name": "기계",
+      "category": "가공품",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    },
+    {
+      "id": "flour",
+      "name": "밀가루",
+      "category": "가공품",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    },
+    {
+      "id": "bread",
+      "name": "빵",
+      "category": "가공품",
+      "supply_price": 1,
+      "consumable": true,
+      "is_active": true,
+      "emoji": "🍞"
+    },
+    {
+      "id": "electronics",
+      "name": "전자부품",
+      "category": "가공품",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    },
+    {
+      "id": "computer",
+      "name": "컴퓨터",
+      "category": "가공품",
+      "supply_price": 1,
+      "consumable": false,
+      "is_active": true,
+      "emoji": "📦"
+    }
+  ],
+  "notifications": {
+    "creation": false,
+    "closure": false
+  }
+}

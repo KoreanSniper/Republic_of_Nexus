@@ -1,0 +1,85 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus | 상점 대시보드 · 1/1페이지"
+      },
+      "fields": [
+        {
+          "inline": false,
+          "name": "🍞 식빵",
+          "value": "**10 Nex** · 재고 5개\n신선한 빵"
+        }
+      ],
+      "flags": 0,
+      "color": 13938487,
+      "type": "rich",
+      "description": "**영업 중** · 📍 Nexus\n점주 <@101>\n등록된 소개가 없습니다.",
+      "title": "🏪 — 검사 상점"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 3,
+          "custom_id": "3d5999bfc9e7199557bf87907cd4c916",
+          "min_values": 1,
+          "max_values": 1,
+          "disabled": false,
+          "required": true,
+          "placeholder": "구매할 상품 선택",
+          "options": [
+            {
+              "label": "식빵 · 10 Nex",
+              "value": "1",
+              "default": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "구매하기",
+          "custom_id": "buy"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": true,
+          "label": "이전",
+          "custom_id": "previous"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": true,
+          "label": "다음",
+          "custom_id": "next"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "새로고침",
+          "custom_id": "refresh"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "돌아가기",
+          "custom_id": "back"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}

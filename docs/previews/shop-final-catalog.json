@@ -1,0 +1,107 @@
+{
+  "embeds": [
+    {
+      "flags": 0,
+      "color": 3447003,
+      "type": "rich",
+      "description": "**감자** · 원자재\n입고 1 Nex · 소비 가능 · 입고 가능\n\n**구리** · 가공품\n입고 1 Nex · 소비 불가 · 입고 가능\n\n**구리광석** · 원자재\n입고 1 Nex · 소비 불가 · 입고 가능\n\n**기계** · 가공품\n입고 1 Nex · 소비 불가 · 입고 가능\n\n**목재** · 원자재\n입고 1 Nex · 소비 불가 · 입고 가능",
+      "title": "🗂️ 국가 상품 카탈로그"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 3,
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:739473a9:1439ee446771b174f32828c3a41cbe54",
+          "min_values": 1,
+          "max_values": 1,
+          "disabled": false,
+          "required": true,
+          "placeholder": "표준 상품 선택",
+          "options": [
+            {
+              "label": "감자",
+              "value": "potato",
+              "default": true
+            },
+            {
+              "label": "구리",
+              "value": "copper",
+              "default": false
+            },
+            {
+              "label": "구리광석",
+              "value": "copper_ore",
+              "default": false
+            },
+            {
+              "label": "기계",
+              "value": "machine",
+              "default": false
+            },
+            {
+              "label": "목재",
+              "value": "wood",
+              "default": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": true,
+          "label": "이전",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:739473a9:previous"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "다음",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:739473a9:next"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "상품 추가",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:739473a9:add"
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "원가·소비 설정",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:739473a9:edit"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "입고 허용/중지",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:739473a9:toggle"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "돌아가기",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:739473a9:back"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}

@@ -1,0 +1,62 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus 경제 시스템 · 거래 #1"
+      },
+      "fields": [
+        {
+          "inline": true,
+          "name": "구매자",
+          "value": "<@102>"
+        },
+        {
+          "inline": true,
+          "name": "판매자",
+          "value": "<@101>"
+        },
+        {
+          "inline": true,
+          "name": "상점",
+          "value": "검사 상점"
+        },
+        {
+          "inline": true,
+          "name": "지역",
+          "value": "Nexus"
+        },
+        {
+          "inline": false,
+          "name": "상품",
+          "value": "식빵 × 2"
+        },
+        {
+          "inline": true,
+          "name": "결제 금액",
+          "value": "20 Nex"
+        },
+        {
+          "inline": true,
+          "name": "판매자 수익",
+          "value": "19 Nex"
+        },
+        {
+          "inline": true,
+          "name": "거래세",
+          "value": "1 Nex"
+        },
+        {
+          "inline": false,
+          "name": "거래 시각",
+          "value": "2026-12-06 13:01:38 KST"
+        }
+      ],
+      "flags": 0,
+      "color": 5763719,
+      "type": "rich",
+      "title": "🛒 상점 거래 로그"
+    }
+  ],
+  "components": [],
+  "flags": 0
+}

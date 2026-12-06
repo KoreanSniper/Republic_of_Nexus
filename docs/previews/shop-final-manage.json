@@ -1,0 +1,117 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus | 점주 전용 대시보드"
+      },
+      "fields": [
+        {
+          "inline": true,
+          "name": "오늘 순매출",
+          "value": "0 Nex"
+        },
+        {
+          "inline": true,
+          "name": "누적 순매출",
+          "value": "0 Nex"
+        },
+        {
+          "inline": true,
+          "name": "등록 상품",
+          "value": "1종"
+        },
+        {
+          "inline": true,
+          "name": "오늘 판매량",
+          "value": "0개"
+        }
+      ],
+      "flags": 0,
+      "color": 13938487,
+      "type": "rich",
+      "description": "**영업 중** · 📍 Nexus\n점주 <@101>\n등록된 소개가 없습니다.",
+      "title": "⚙️ 상점 관리 — 검사 상점"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "상품 등록",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:ed4792fa:register"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "상품 관리",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:ed4792fa:products"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "재고 관리",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:ed4792fa:stock"
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "판매 내역",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:ed4792fa:sales"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "매출 통계·그래프",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:ed4792fa:graph"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "상점 설정",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:ed4792fa:settings"
+        }
+      ]
+    },
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "영업 종료",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:ed4792fa:business"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "새로고침",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:ed4792fa:refresh"
+        },
+        {
+          "type": 2,
+          "style": 2,
+          "disabled": false,
+          "label": "상점 폐점",
+          "custom_id": "nexus:shop-ui:89d83601164c42d9:ed4792fa:close"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}

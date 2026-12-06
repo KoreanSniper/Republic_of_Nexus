@@ -1,0 +1,70 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus | 국영 상점 · 3개월마다 1일 00:00 KST"
+      },
+      "fields": [
+        {
+          "inline": false,
+          "name": "📦 고정상품",
+          "value": "모든 지역 공통 역할 상품 **9개**"
+        },
+        {
+          "inline": false,
+          "name": "✨ 지역한정상품",
+          "value": "Nexus 독점 역할 상품 **4개**\n2026-12부터 3개월"
+        },
+        {
+          "inline": false,
+          "name": "🗓️ 다음 한정 상품 교체",
+          "value": "<t:1803826800:F>"
+        }
+      ],
+      "flags": 0,
+      "color": 13938487,
+      "type": "rich",
+      "description": "상품 분류를 선택하세요.\n목록은 **본인에게만** 표시됩니다.",
+      "title": "🏛️ Nexus 국영지역상점"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 3,
+          "custom_id": "nexus:state-shop:1:category",
+          "min_values": 1,
+          "max_values": 1,
+          "disabled": false,
+          "required": true,
+          "placeholder": "보고 싶은 상품 분류를 선택하세요",
+          "options": [
+            {
+              "label": "고정상품 · 공통 역할 9개",
+              "value": "fixed",
+              "default": false,
+              "description": "모든 지역 상점에서 공통으로 취급하는 역할 상품",
+              "emoji": {
+                "id": null,
+                "name": "📦"
+              }
+            },
+            {
+              "label": "지역한정상품 · 전용 역할 4개",
+              "value": "limited",
+              "default": false,
+              "description": "이 지역에서만 취급하는 이번 달 한정 상품",
+              "emoji": {
+                "id": null,
+                "name": "✨"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "flags": 0
+}

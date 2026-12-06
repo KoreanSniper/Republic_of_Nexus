@@ -1,0 +1,6 @@
+discord.py>=2.7,<3
+python-dotenv>=1,<2
+tzdata
+matplotlib>=3.9,<4
+Pillow>=10,<13
+emoji>=2.14,<3

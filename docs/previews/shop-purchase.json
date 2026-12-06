@@ -1,0 +1,26 @@
+{
+  "embeds": [
+    {
+      "flags": 0,
+      "color": 3447003,
+      "type": "rich",
+      "description": "**밀 4개**\n개당 10 Nex · 총 결제 **40 Nex**\n내 잔액 10,000 Nex\n상점 지역 01의 개인 보유 상품에 저장됩니다.\n판매자 거래세는 표시 대금에서 공제되며 추가 부담은 없습니다.",
+      "title": "🛍️ 상품 구매 확인"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 3,
+          "disabled": false,
+          "label": "구매 확정",
+          "custom_id": "f92dbb37282c3ee87191e8d0e1dd5e65"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}

@@ -1,0 +1,26 @@
+{
+  "embeds": [
+    {
+      "flags": 0,
+      "color": 3447003,
+      "type": "rich",
+      "description": "**Nexus 베이커리**\n신선한 빵을 판매합니다.\n\n📍 Nexus\n개설 비용 **500 Nex** → 국고\n개인 계좌에서 지불하며 폐점 시 개설비를 환불하지 않습니다.",
+      "title": "🏪 상점 신설 확인"
+    }
+  ],
+  "components": [
+    {
+      "type": 1,
+      "components": [
+        {
+          "type": 2,
+          "style": 3,
+          "disabled": false,
+          "label": "상점 신설 확정",
+          "custom_id": "c3a289aa6385e7335ec280d481801ef1"
+        }
+      ]
+    }
+  ],
+  "flags": 64
+}
