@@ -23,6 +23,7 @@ class PriceTests(unittest.TestCase):
         self.db = sqlite3.connect(':memory:')
         migrate_prices(self.db)
         self.config = default_catalog('2026-12')
+        self.config['price_fluctuation'] = {'interval_days': 1}
         self.config['fixed_products'][0].update(role_id='123', price=100)
         self.stamp = int(datetime(2026, 12, 7, tzinfo=KST).timestamp())
 
@@ -137,10 +138,34 @@ class PriceTests(unittest.TestCase):
 
     def test_invalid_policy_rejected(self):
         """확률 범위와 저가·고가 보정 방향이 잘못된 설정을 거부한다."""
-        for change in ({'daily_change_percent': 100}, {'normal_up_probability_percent': True},
+        for change in ({'interval_days': 0}, {'interval_days': True}, {'daily_change_percent': 100}, {'normal_up_probability_percent': True},
                        {'low_up_probability_percent': 50}, {'high_up_probability_percent': 60}):
             with self.assertRaises(ValueError):
                 price_policy({'price_fluctuation': change})
+
+    def test_three_day_interval_and_offline_recovery(self):
+        """삼 일 전에 추첨하지 않고 누락된 삼 일 주기를 순서대로 처리한다."""
+        self.config['price_fluctuation']['interval_days'] = 3
+        priced_catalog(self.db, self.config, self.stamp, lambda maximum: 0)
+        early = priced_catalog(self.db, self.config, self.stamp + 2 * DAY, lambda maximum: 0)
+        self.assertEqual(early['fixed_products'][0]['price'], 100)
+        result = priced_catalog(self.db, self.config, self.stamp + 9 * DAY, lambda maximum: 0)
+        self.assertEqual(result['fixed_products'][0]['price'], 134)
+        dates = [row[0] for row in self.db.execute('SELECT processed_at FROM state_shop_price_history ORDER BY processed_at')]
+        self.assertEqual(dates, [self.stamp + days * DAY for days in (3, 6, 9)])
+
+    def test_interval_change_preserves_price_and_rebases_next_due(self):
+        """일일 변동에서 삼 일로 바꿔도 현재가·과거 이력을 보존한다."""
+        priced_catalog(self.db, self.config, self.stamp)
+        priced_catalog(self.db, self.config, self.stamp + DAY, lambda maximum: 0)
+        self.config['price_fluctuation']['interval_days'] = 3
+        early = priced_catalog(self.db, self.config, self.stamp + 2 * DAY, lambda maximum: 0)
+        self.assertEqual(early['fixed_products'][0]['price'], 110)
+        due = self.db.execute('SELECT next_due_at FROM state_shop_prices').fetchone()[0]
+        self.assertEqual(due, self.stamp + 4 * DAY)
+        later = priced_catalog(self.db, self.config, due, lambda maximum: 0)
+        self.assertEqual(later['fixed_products'][0]['price'], 121)
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM state_shop_price_history').fetchone()[0], 2)
 
 
 if __name__ == '__main__':

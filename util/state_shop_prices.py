@@ -9,6 +9,7 @@ from util.moderation import transaction
 
 DEFAULT_POLICY = {
     'enabled': True,
+    'interval_days': 3,
     'daily_change_percent': 10,
     'normal_up_probability_percent': 50,
     'low_up_probability_percent': 75,
@@ -27,6 +28,7 @@ def price_policy(config):
     if type(policy['enabled']) is not bool:
         raise ValueError('가격 변동 enabled는 JSON true 또는 false여야 합니다.')
     for key, lower, upper in (
+        ('interval_days', 1, 365),
         ('daily_change_percent', 1, 99), ('normal_up_probability_percent', 0, 100),
         ('low_up_probability_percent', 0, 100), ('high_up_probability_percent', 0, 100),
         ('low_base_divisor', 2, 1000), ('high_base_multiplier', 2, 1000)):
@@ -73,6 +75,7 @@ def priced_catalog(db, config, stamp, draw=None):
         return copy.deepcopy(config)
     draw = draw or random.SystemRandom().randrange
     day = midnight(stamp)
+    interval = policy['interval_days'] * DAY
     result = copy.deepcopy(config)
     groups = [('fixed', result['fixed_products'], day, day)]
     span = result.get('limited_rotation_months', 3)
@@ -93,16 +96,18 @@ def priced_catalog(db, config, stamp, draw=None):
                 series = f"{category}:{item['id']}:{item['role_id']}:{base}"
                 cursor.execute('''INSERT OR IGNORE INTO state_shop_prices
                     (series,product_id,base_price,price,last_processed_at,next_due_at) VALUES (?,?,?,?,?,?)''',
-                    (series, item['id'], base, base, initial_day, initial_day + DAY))
+                    (series, item['id'], base, base, initial_day, initial_day + interval))
                 row = cursor.execute('SELECT price,last_processed_at,next_due_at FROM state_shop_prices WHERE series=?', (series,)).fetchone()
-                current, last, due = row[0], row[1], row[2]
+                current, last = row[0], row[1]
+                # 주기를 바꿔도 과거 가격을 초기화하지 않고 마지막 처리일부터 계산한다.
+                due = last + interval
                 while due <= until:
                     old = current
                     current, chance, direction = move_price(current, base, policy, draw)
                     cursor.execute('''INSERT INTO state_shop_price_history
                         (series,processed_at,old_price,price,up_probability,direction) VALUES (?,?,?,?,?,?)''',
                         (series, due, old, current, chance, direction))
-                    last, due = due, due + DAY
+                    last, due = due, due + interval
                 cursor.execute('UPDATE state_shop_prices SET price=?,last_processed_at=?,next_due_at=? WHERE series=?',
                                (current, last, due, series))
                 item['base_price'] = base

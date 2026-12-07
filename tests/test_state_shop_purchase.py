@@ -86,20 +86,20 @@ class RolePurchaseTests(unittest.IsolatedAsyncioTestCase):
         return (self.db.execute('SELECT balance FROM citizens WHERE user_id=101').fetchone()[0],
             self.db.execute('SELECT balance FROM treasury WHERE id=1').fetchone()[0])
 
-    async def test_daily_price_change_rejects_old_midnight_quote(self):
-        """자정을 넘어 가격이 바뀌면 이전 견적으로 결제하지 않고 재확인을 요구한다."""
+    async def test_three_day_price_change_rejects_old_midnight_quote(self):
+        """삼 일 주기 자정에 가격이 바뀌면 이전 견적의 결제를 거부한다."""
         from util.state_shop_prices import priced_catalog
         from util.economy import midnight, DAY
         day = midnight(self.now)
         before = priced_catalog(self.db,self.config,day,lambda maximum:0)
         product = before['fixed_products'][0]
-        snapshot = product_snapshot(before,1,'fixed',product['id'],day+DAY-60)
-        quote = create_quote(self.db,101,snapshot,day+DAY-60)
-        after = priced_catalog(self.db,self.config,day+DAY,lambda maximum:0)
-        current = product_snapshot(after,1,'fixed',product['id'],day+DAY)
+        snapshot = product_snapshot(before,1,'fixed',product['id'],day+3*DAY-60)
+        quote = create_quote(self.db,101,snapshot,day+3*DAY-60)
+        after = priced_catalog(self.db,self.config,day+3*DAY,lambda maximum:0)
+        current = product_snapshot(after,1,'fixed',product['id'],day+3*DAY)
         balance = self.money()
         with self.assertRaises(ValueError):
-            charge_order(self.db,quote['id'],101,current,day+DAY)
+            charge_order(self.db,quote['id'],101,current,day+3*DAY)
         self.assertEqual(self.money(),balance)
         self.assertEqual(order_row(self.db,quote['id'])['status'],'quoted')
 
