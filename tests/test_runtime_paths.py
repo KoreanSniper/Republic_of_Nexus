@@ -34,7 +34,7 @@ class RuntimePathTests(unittest.TestCase):
     def test_absolute_and_path_commands(self):
         """절대 경로는 유지하고 ffmpeg 같은 실행 이름은 PATH 검색용으로 보존한다."""
         with tempfile.TemporaryDirectory() as directory:
-            absolute = str(Path(directory)/"국가.mp3")
+            absolute = str(Path(directory)/"anthem.mp3")
             config = runtime_paths({"ORBIT_ANTHEM_PATH":absolute,"ORBIT_FFMPEG_PATH":"ffmpeg.exe"})
             self.assertEqual(config["anthem_path"], absolute)
             self.assertEqual(config["ffmpeg"], "ffmpeg.exe")

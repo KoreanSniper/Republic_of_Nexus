@@ -25,7 +25,7 @@ def create_rules_embed(cursor, page: int = 1):
         text=f"Nexus 제1공화국 | {page}/{total_pages}"
     )
     leader = discord.File(
-            "asset/국장.png",
+            "asset/coat_of_arms.png",
             filename="leader.png"
         )
 

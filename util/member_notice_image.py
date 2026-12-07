@@ -91,7 +91,7 @@ def render_member_card(kind, payload, avatar=None, font_paths=None):
     draw.line((55, 270, 1025, 270), fill=gold, width=4)
     for x in range(70, 1020, 18):
         draw.line((x, 254, x+6, 254), fill=gold, width=2)
-    crest_path = ROOT / "asset" / "국장.png"
+    crest_path = ROOT / "asset" / "coat_of_arms.png"
     if crest_path.is_file():
         with Image.open(crest_path) as source:
             crest = ImageOps.fit(source.convert("RGB"), (158, 158))

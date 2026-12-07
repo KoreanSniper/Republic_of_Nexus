@@ -173,7 +173,7 @@
   "ORBIT_MEDIA_FOLDER": "data/orbit/media",
   "ORBIT_RADIO_FOLDER": "asset/orbit/radio",
   "ORBIT_NEXUS_DATABASE_PATH": "data/nexus.db",
-  "ORBIT_ANTHEM_PATH": "asset/국가.mp3",
+  "ORBIT_ANTHEM_PATH": "asset/anthem.mp3",
   "ORBIT_FFMPEG_PATH": "ffmpeg",
   "ORBIT_FFPROBE_PATH": "ffprobe",
   "CARD_FONT_REGULAR_PATH": "",

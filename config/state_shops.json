@@ -69,305 +69,394 @@
       "1": [
         {
           "id": "2026-12-01-1",
-          "name": "지역 01 한정 역할 상품 1",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "❄️ㅣ첫눈의 방문자",
+          "role_id": "1579478912529076356",
+          "price": 500,
+          "description": "등급: 노예",
+          "color": "#D6EAF8",
+          "grade": "노예"
         },
         {
           "id": "2026-12-01-2",
-          "name": "지역 01 한정 역할 상품 2",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌨️ㅣ설원의 방랑자",
+          "role_id": "1579478915041464391",
+          "price": 1000,
+          "description": "등급: 시민",
+          "color": "#AED6F1",
+          "grade": "시민"
         },
         {
           "id": "2026-12-01-3",
-          "name": "지역 01 한정 역할 상품 3",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "💎ㅣ서리의 수호자",
+          "role_id": "1579478916752478318",
+          "price": 2000,
+          "description": "등급: 기사",
+          "color": "#85C1E9",
+          "grade": "기사"
         },
         {
           "id": "2026-12-01-4",
-          "name": "지역 01 한정 역할 상품 4",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "👑ㅣ설국의 군주",
+          "role_id": "1579478918367285391",
+          "price": 3000,
+          "description": "등급: 국왕",
+          "color": "#3498DB",
+          "grade": "국왕"
         }
       ],
       "2": [
         {
           "id": "2026-12-02-1",
-          "name": "지역 02 한정 역할 상품 1",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌲ㅣ겨울 숲의 주민",
+          "role_id": "1579478920028229784",
+          "price": 500,
+          "description": "등급: 노예",
+          "color": "#A3B18A",
+          "grade": "노예"
         },
         {
           "id": "2026-12-02-2",
-          "name": "지역 02 한정 역할 상품 2",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🍃ㅣ서리잎",
+          "role_id": "1579478922633027654",
+          "price": 1000,
+          "description": "등급: 시민",
+          "color": "#81B29A",
+          "grade": "시민"
         },
         {
           "id": "2026-12-02-3",
-          "name": "지역 02 한정 역할 상품 3",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🦌ㅣ설림의 사슴",
+          "role_id": "1579478926143525024",
+          "price": 2000,
+          "description": "등급: 기사",
+          "color": "#588157",
+          "grade": "기사"
         },
         {
           "id": "2026-12-02-4",
-          "name": "지역 02 한정 역할 상품 4",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌲ㅣ백색 숲의 수호자",
+          "role_id": "1579478927502606446",
+          "price": 3000,
+          "description": "등급: 국왕",
+          "color": "#344E41",
+          "grade": "국왕"
         }
       ],
       "3": [
         {
           "id": "2026-12-03-1",
-          "name": "지역 03 한정 역할 상품 1",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🧊ㅣ얼음 조각",
+          "role_id": "1579478928819757077",
+          "price": 500,
+          "description": "등급: 노예",
+          "color": "#CAF0F8",
+          "grade": "노예"
         },
         {
           "id": "2026-12-03-2",
-          "name": "지역 03 한정 역할 상품 2",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "💠ㅣ빙하의 결정",
+          "role_id": "1579478930736545884",
+          "price": 1000,
+          "description": "등급: 시민",
+          "color": "#90E0EF",
+          "grade": "시민"
         },
         {
           "id": "2026-12-03-3",
-          "name": "지역 03 한정 역할 상품 3",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🏔️ㅣ만년설",
+          "role_id": "1579478932137451553",
+          "price": 2000,
+          "description": "등급: 기사",
+          "color": "#48CAE4",
+          "grade": "기사"
         },
         {
           "id": "2026-12-03-4",
-          "name": "지역 03 한정 역할 상품 4",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "💎ㅣ영원의 빙하",
+          "role_id": "1579478935148826756",
+          "price": 3000,
+          "description": "등급: 국왕",
+          "color": "#0096C7",
+          "grade": "국왕"
         }
       ],
       "4": [
         {
           "id": "2026-12-04-1",
-          "name": "지역 04 한정 역할 상품 1",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌙ㅣ겨울달",
+          "role_id": "1579478936805707786",
+          "price": 500,
+          "description": "등급: 노예",
+          "color": "#C8B6E2",
+          "grade": "노예"
         },
         {
           "id": "2026-12-04-2",
-          "name": "지역 04 한정 역할 상품 2",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "⭐ㅣ설야의 별",
+          "role_id": "1579478938457997363",
+          "price": 1000,
+          "description": "등급: 시민",
+          "color": "#A2A2D0",
+          "grade": "시민"
         },
         {
           "id": "2026-12-04-3",
-          "name": "지역 04 한정 역할 상품 3",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌌ㅣ극야의 여행자",
+          "role_id": "1579478939930337383",
+          "price": 2000,
+          "description": "등급: 기사",
+          "color": "#645CBB",
+          "grade": "기사"
         },
         {
           "id": "2026-12-04-4",
-          "name": "지역 04 한정 역할 상품 4",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🔮ㅣ극야의 지배자",
+          "role_id": "1579478943445155881",
+          "price": 3000,
+          "description": "등급: 국왕",
+          "color": "#483D8B",
+          "grade": "국왕"
         }
       ],
       "5": [
         {
           "id": "2026-12-05-1",
-          "name": "지역 05 한정 역할 상품 1",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "☕ㅣ겨울의 온기",
+          "role_id": "1579478945609293856",
+          "price": 500,
+          "description": "등급: 노예",
+          "color": "#DDB892",
+          "grade": "노예"
         },
         {
           "id": "2026-12-05-2",
-          "name": "지역 05 한정 역할 상품 2",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🕯️ㅣ눈 속의 등불",
+          "role_id": "1579478947408904396",
+          "price": 1000,
+          "description": "등급: 시민",
+          "color": "#E9C46A",
+          "grade": "시민"
         },
         {
           "id": "2026-12-05-3",
-          "name": "지역 05 한정 역할 상품 3",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🔥ㅣ벽난로의 불꽃",
+          "role_id": "1579478960209924196",
+          "price": 2000,
+          "description": "등급: 기사",
+          "color": "#F4A261",
+          "grade": "기사"
         },
         {
           "id": "2026-12-05-4",
-          "name": "지역 05 한정 역할 상품 4",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "☀️ㅣ한겨울의 태양",
+          "role_id": "1579478961635987487",
+          "price": 3000,
+          "description": "등급: 국왕",
+          "color": "#E76F51",
+          "grade": "국왕"
         }
       ],
       "6": [
         {
           "id": "2026-12-06-1",
-          "name": "지역 06 한정 역할 상품 1",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🎄ㅣ겨울 축제",
+          "role_id": "1579478963409911860",
+          "price": 500,
+          "description": "등급: 노예",
+          "color": "#52B788",
+          "grade": "노예"
         },
         {
           "id": "2026-12-06-2",
-          "name": "지역 06 한정 역할 상품 2",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🎁ㅣ눈꽃 선물",
+          "role_id": "1579478965901467722",
+          "price": 1000,
+          "description": "등급: 시민",
+          "color": "#E5989B",
+          "grade": "시민"
         },
         {
           "id": "2026-12-06-3",
-          "name": "지역 06 한정 역할 상품 3",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🔔ㅣ성야의 종소리",
+          "role_id": "1579478968329834508",
+          "price": 2000,
+          "description": "등급: 기사",
+          "color": "#D4AF37",
+          "grade": "기사"
         },
         {
           "id": "2026-12-06-4",
-          "name": "지역 06 한정 역할 상품 4",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🎅ㅣ성탄의 전설",
+          "role_id": "1579478970091708518",
+          "price": 3000,
+          "description": "등급: 국왕",
+          "color": "#C1121F",
+          "grade": "국왕"
         }
       ],
       "7": [
         {
           "id": "2026-12-07-1",
-          "name": "지역 07 한정 역할 상품 1",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "☁️ㅣ겨울 구름",
+          "role_id": "1579478971681218640",
+          "price": 500,
+          "description": "등급: 노예",
+          "color": "#CED4DA",
+          "grade": "노예"
         },
         {
           "id": "2026-12-07-2",
-          "name": "지역 07 한정 역할 상품 2",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌬️ㅣ북풍의 전령",
+          "role_id": "1579478972855619629",
+          "price": 1000,
+          "description": "등급: 시민",
+          "color": "#ADB5BD",
+          "grade": "시민"
         },
         {
           "id": "2026-12-07-3",
-          "name": "지역 07 한정 역할 상품 3",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌪️ㅣ눈보라의 기사",
+          "role_id": "1579478975313616928",
+          "price": 2000,
+          "description": "등급: 기사",
+          "color": "#778DA9",
+          "grade": "기사"
         },
         {
           "id": "2026-12-07-4",
-          "name": "지역 07 한정 역할 상품 4",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "⚜️ㅣ혹한의 대공",
+          "role_id": "1579478976781353062",
+          "price": 3000,
+          "description": "등급: 국왕",
+          "color": "#415A77",
+          "grade": "국왕"
         }
       ],
       "8": [
         {
           "id": "2026-12-08-1",
-          "name": "지역 08 한정 역할 상품 1",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🐧ㅣ눈밭의 펭귄",
+          "role_id": "1579478978262073465",
+          "price": 500,
+          "description": "등급: 노예",
+          "color": "#BDE0FE",
+          "grade": "노예"
         },
         {
           "id": "2026-12-08-2",
-          "name": "지역 08 한정 역할 상품 2",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🦊ㅣ북극여우",
+          "role_id": "1579478980011098172",
+          "price": 1000,
+          "description": "등급: 시민",
+          "color": "#E2E8F0",
+          "grade": "시민"
         },
         {
           "id": "2026-12-08-3",
-          "name": "지역 08 한정 역할 상품 3",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🐻‍❄️ㅣ설원의 백곰",
+          "role_id": "1579478981659594755",
+          "price": 2000,
+          "description": "등급: 기사",
+          "color": "#94A3B8",
+          "grade": "기사"
         },
         {
           "id": "2026-12-08-4",
-          "name": "지역 08 한정 역할 상품 4",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🐺ㅣ백야의 늑대",
+          "role_id": "1579478983500632064",
+          "price": 3000,
+          "description": "등급: 국왕",
+          "color": "#64748B",
+          "grade": "국왕"
         }
       ],
       "9": [
         {
           "id": "2026-12-09-1",
-          "name": "지역 09 한정 역할 상품 1",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌟ㅣ오로라의 조각",
+          "role_id": "1579478985996243062",
+          "price": 500,
+          "description": "등급: 노예",
+          "color": "#80FFDB",
+          "grade": "노예"
         },
         {
           "id": "2026-12-09-2",
-          "name": "지역 09 한정 역할 상품 2",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌈ㅣ극광의 여행자",
+          "role_id": "1579478988168888440",
+          "price": 1000,
+          "description": "등급: 시민",
+          "color": "#64DFDF",
+          "grade": "시민"
         },
         {
           "id": "2026-12-09-3",
-          "name": "지역 09 한정 역할 상품 3",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "✨ㅣ오로라의 수호자",
+          "role_id": "1579478989418790953",
+          "price": 2000,
+          "description": "등급: 기사",
+          "color": "#9D4EDD",
+          "grade": "기사"
         },
         {
           "id": "2026-12-09-4",
-          "name": "지역 09 한정 역할 상품 4",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌌ㅣ천상의 극광",
+          "role_id": "1579478991944032369",
+          "price": 3000,
+          "description": "등급: 국왕",
+          "color": "#7B2CBF",
+          "grade": "국왕"
         }
       ],
       "10": [
         {
           "id": "2026-12-10-1",
-          "name": "지역 10 한정 역할 상품 1",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🥀ㅣ얼어붙은 장미",
+          "role_id": "1579478994733109250",
+          "price": 500,
+          "description": "등급: 노예",
+          "color": "#FFC8DD",
+          "grade": "노예"
         },
         {
           "id": "2026-12-10-2",
-          "name": "지역 10 한정 역할 상품 2",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🌸ㅣ서리꽃",
+          "role_id": "1579478995873964123",
+          "price": 1000,
+          "description": "등급: 시민",
+          "color": "#CDB4DB",
+          "grade": "시민"
         },
         {
           "id": "2026-12-10-3",
-          "name": "지역 10 한정 역할 상품 3",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "🪞ㅣ수정의 정원",
+          "role_id": "1579478997677379667",
+          "price": 2000,
+          "description": "등급: 기사",
+          "color": "#A2D2FF",
+          "grade": "기사"
         },
         {
           "id": "2026-12-10-4",
-          "name": "지역 10 한정 역할 상품 4",
-          "role_id": "",
-          "price": null,
-          "description": ""
+          "name": "👑ㅣ겨울의 황제",
+          "role_id": "1579478999174873108",
+          "price": 3000,
+          "description": "등급: 국왕",
+          "color": "#B8C0FF",
+          "grade": "국왕"
         }
       ]
     }
   },
   "limited_rotation_months": 3,
-  "limited_rotation_anchor": "2026-12"
+  "limited_rotation_anchor": "2026-12",
+  "price_fluctuation": {
+    "enabled": true,
+    "daily_change_percent": 10,
+    "normal_up_probability_percent": 50,
+    "low_up_probability_percent": 75,
+    "high_up_probability_percent": 25,
+    "low_base_divisor": 10,
+    "high_base_multiplier": 10
+  }
 }

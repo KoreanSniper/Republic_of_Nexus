@@ -8,6 +8,14 @@ Python과 의존성을 준비한 뒤 Windows에서 `start.bat`을 실행하면 �
 
 GUI 없이 콘솔에서 두 봇을 함께 실행하려면 `python Start.py`를 사용하세요. 프로젝트 가상환경이 있으면 자동으로 사용하며, 로그에는 봇 이름이 표시됩니다. Ctrl+C로 두 봇을 함께 종료합니다. 두 봇은 별도 프로세스이므로 한쪽 오류가 다른 쪽을 종료시키지 않습니다. 기존 `start.bat`은 GUI 실행용으로 유지합니다.
 
+### 다운로드·업데이트 후 자동 시작
+
+`python Starter.py`는 처음에 GitHub 저장소를 다운로드하고, 이후 매번 `git pull --ff-only origin main`으로 갱신한 뒤 `Start.py`를 실행합니다. Git과 Python이 먼저 설치되어 있어야 합니다. 가상환경과 두 봇의 모듈은 자동으로 준비하며, 의존성 파일이 변경되면 다시 설치합니다. FFmpeg는 별도로 설치하거나 공개 설정에서 경로를 지정해야 합니다.
+
+`Starter.py` 하나만 빈 폴더에 놓으면 그 아래 `Republic_of_Nexus` 폴더에 내려받습니다. 기존 Git 체크아웃 안에 있으면 해당 저장소를 사용합니다. 토큰과 공개 설정은 실제 프로젝트 폴더에서 준비하세요. Starter 자체는 비밀 파일을 열거나 수정하지 않으며, 시작된 봇은 기존 방식으로 토큰을 불러옵니다.
+
+로컬 수정사항과 업데이트가 충돌하거나 로컬 커밋 때문에 fast-forward가 불가능하면 **봇을 실행하지 않고 중단**합니다. 자동 stash·reset·강제 덮어쓰기는 하지 않습니다. 특히 실행 중 변경된 `config.json`·`config/discovery.json`이 원격 수정과 충돌하면 수동으로 정리해야 합니다. 업데이트 없이 시작하려면 `Start.py`를 사용하세요. 이미 실행 중인 봇을 먼저 종료한 뒤 Starter를 실행하세요.
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-orbit.txt
@@ -16,6 +24,8 @@ python -m venv .venv
 토큰은 로컬 `.env` 또는 환경변수의 `NEXUS_BOT_TOKEN`, `ORBIT_BOT_TOKEN`으로 설정합니다. `.env`는 저장소에 포함하지 않습니다.
 
 ## 설정
+
+겨울 역할 40개를 일괄 등록하려면 `python create_winter_roles.py`를 실행합니다. Nexus 봇 토큰과 `NEXUS_GUILD_ID`를 사용하여 `(이모지)ㅣ(역할명)` 형식 및 지정 색상으로 등록하고, 지역·이름·색상·역할 ID를 각 건마다 출력한 뒤 전체 JSON 목록도 출력합니다. 완료 후 접속을 종료하며 본체·경제 기능은 시작하지 않습니다. 역할 관리 권한과 봇 역할보다 낮은 위치가 필요합니다. 동일 이름의 기존 역할은 ID를 유지하고 색상만 맞추며, 같은 이름이 여러 개면 중단합니다. 상점 설정·가격·사용자 역할 부여는 자동 변경하지 않습니다.
 
 - `config.json`: 서버·채널·역할 ID 및 공개 실행 설정
 - `config/discovery.json`: 시작 시 채널·역할 탐색 및 없는 채널 생성 규칙

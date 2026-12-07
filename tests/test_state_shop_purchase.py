@@ -86,6 +86,23 @@ class RolePurchaseTests(unittest.IsolatedAsyncioTestCase):
         return (self.db.execute('SELECT balance FROM citizens WHERE user_id=101').fetchone()[0],
             self.db.execute('SELECT balance FROM treasury WHERE id=1').fetchone()[0])
 
+    async def test_daily_price_change_rejects_old_midnight_quote(self):
+        """자정을 넘어 가격이 바뀌면 이전 견적으로 결제하지 않고 재확인을 요구한다."""
+        from util.state_shop_prices import priced_catalog
+        from util.economy import midnight, DAY
+        day = midnight(self.now)
+        before = priced_catalog(self.db,self.config,day,lambda maximum:0)
+        product = before['fixed_products'][0]
+        snapshot = product_snapshot(before,1,'fixed',product['id'],day+DAY-60)
+        quote = create_quote(self.db,101,snapshot,day+DAY-60)
+        after = priced_catalog(self.db,self.config,day+DAY,lambda maximum:0)
+        current = product_snapshot(after,1,'fixed',product['id'],day+DAY)
+        balance = self.money()
+        with self.assertRaises(ValueError):
+            charge_order(self.db,quote['id'],101,current,day+DAY)
+        self.assertEqual(self.money(),balance)
+        self.assertEqual(order_row(self.db,quote['id'])['status'],'quoted')
+
     async def test_quote_no_charge_and_confirm_once(self):
         """실제 선택·확인 콜백에서 국고 입금과 역할 지급이 각각 한 번만 일어난다."""
         interaction=self.interaction()

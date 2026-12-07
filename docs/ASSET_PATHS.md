@@ -18,7 +18,7 @@
 
 ```json
 {
-  "ORBIT_ANTHEM_PATH": "asset/국가.mp3",
+  "ORBIT_ANTHEM_PATH": "asset/anthem.mp3",
   "ORBIT_RADIO_FOLDER": "asset/orbit/radio",
   "ORBIT_FFMPEG_PATH": "C:/ffmpeg/bin/ffmpeg.exe",
   "ORBIT_FFPROBE_PATH": "C:/ffmpeg/bin/ffprobe.exe",
@@ -34,3 +34,18 @@
 국가 MP3는 지정한 경로에 직접 준비한다. 라디오 음원은 실제 재생한 음악에서 자동 보관하며 임의의 외부 음원을 추가로 내려받지 않는다. DB나 미디어·공용 라디오 폴더를 바꾸는 경우 기존 파일도 함께 옮겨야 기존 참조를 유지할 수 있다. 이번 변경으로 운영 DB나 음원 파일을 이동하지 않았다.
 
 변경 후 ORBIT 경로는 ORBIT 재시작, 카드 글꼴은 Nexus 재시작으로 적용한다. 글꼴 경로를 비워 두면 Windows 맑은 고딕·기존 대체 폴더 탐색을 유지한다. 지정한 글꼴이 잘못되면 기본 글꼴로 조용히 대체하지 않고 해당 설정 키를 오류에 표시한다. 토큰은 계속 환경변수·`.env`에 둔다.
+## 영어 파일명 통일 (2026-12-07)
+
+프로젝트 자원 파일은 아래 영어 경로를 사용한다. 파일 바이트는 변경하지 않았으며 SHA256으로 확인했다. config.json의 ORBIT_ANTHEM_PATH와 규칙·입퇴장 카드의 국장 참조, 테스트·문서 경로를 함께 갱신했다.
+
+| 용도 | 파일 경로 |
+| --- | --- |
+| 국가 음원 | `asset/anthem.mp3` |
+| 국기 | `asset/flag.png` |
+| 국장 | `asset/coat_of_arms.png` |
+| 왕실 문장 | `asset/royal_emblem.png` |
+| 전체 지도 | `asset/map.png` |
+| 지형도 | `asset/terrain_map.png` |
+| 행정구역도 | `asset/administrative_map.png` |
+
+지역별 지도 `asset/region_maps/01.png`~`10.png`는 기존 경로를 유지한다. 과거 ZIP 보관본과 운영 DB·비밀 파일은 수정하지 않았다.

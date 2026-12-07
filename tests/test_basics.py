@@ -1867,7 +1867,7 @@ class LogDesignTests(unittest.IsolatedAsyncioTestCase):
         self.payload = {'message_id': 123, 'user_id': 101, 'guild_id': 99, 'channel_id': 88,
             'event': 'create', 'at': 1796452080, 'content': '메시지 내용', 'content_available': True,
             'attachment_count': 1, 'author_name': '가상 시민', 'avatar_url': 'https://cdn.discordapp.com/avatar.png',
-            'attachments': [{'filename': '국기.png', 'image_url': 'https://cdn.discordapp.com/attachments/1/2/image.png'}]}
+            'attachments': [{'filename': 'flag.png', 'image_url': 'https://cdn.discordapp.com/attachments/1/2/image.png'}]}
 
     async def asyncTearDown(self):
         """모듈 설정과 임시 기록을 정리한다."""

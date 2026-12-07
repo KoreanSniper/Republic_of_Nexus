@@ -15,6 +15,7 @@ from util.civic_runtime import ensure_panel
 from util.economy import nex
 from util.state_shops import REGIONS,validate_catalog,products,period_key,next_rotation,migrate_state_shops,activate_month
 from util.state_shop_orders import migrate_orders
+from util.state_shop_prices import migrate_prices,priced_catalog
 
 ROOT=Path(__file__).resolve().parents[1]
 LOGGER=logging.getLogger(__name__)
@@ -73,11 +74,13 @@ class StateShops(commands.Cog):
         self.path=path if path.is_absolute() else ROOT/path
 
     def load_catalog(self):
-        """공개 상품 설정을 다시 읽어 파일 수정과 월별 목록을 즉시 반영한다."""
-        return validate_catalog(json.loads(self.path.read_text(encoding='utf-8-sig')))
+        """기본 상품 설정을 읽고 누락된 가격 정산 후 당일 조회·결제 가격을 반환한다."""
+        config=validate_catalog(json.loads(self.path.read_text(encoding='utf-8-sig')))
+        return priced_catalog(db,config,int(time.time()))
 
     async def cog_load(self):
         """열 지역 채널을 검증하고 각 패널의 영구 Select를 등록한다."""
+        migrate_prices(db)
         self.load_catalog()
         migrate_state_shops(db)
         migrate_orders(db)
