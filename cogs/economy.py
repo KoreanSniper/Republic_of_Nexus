@@ -25,6 +25,7 @@ from util.punishment import member_policies
 
 LOGGER = logging.getLogger(__name__)
 TRANSACTION_NAMES = {
+    "attendance_reward": "출석 보상", "attendance_repair": "출석 복구비",
     "transfer": "송금", "transfer_tax": "송금세", "daily_allowance": "일일 지원금",
     "initial_grant": "최초 계좌 지급", "admin_adjustment": "관리자 재산 조정",
     "mint": "국고 발행", "burn": "국고 소각",

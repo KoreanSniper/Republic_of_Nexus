@@ -138,6 +138,8 @@ class NexusBot(commands.Bot):
             await self.load_extension("cogs.audit_logs")
         if "cogs.economy" not in self.extensions:
             await self.load_extension("cogs.economy")
+        if "cogs.attendance" not in self.extensions:
+            await self.load_extension("cogs.attendance")
         if "cogs.fines" not in self.extensions:
             await self.load_extension("cogs.fines")
         if "cogs.prison" not in self.extensions:

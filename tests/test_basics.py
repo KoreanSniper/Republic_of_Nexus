@@ -320,7 +320,7 @@ class Basics(unittest.TestCase):
             bot = main.NexusBot(99)
             async with bot:
                 self.assertTrue(bot.intents.members)
-                for name in ("basic", "moderation", "punishments", "local_news", "audit_logs", "economy", "fines", "prison", "executions", "civic_services", "transport", "citizens", "regions", "archived_goods", "state_shops", "population_stats", "member_notices", "tickets", "nation"):
+                for name in ("basic", "moderation", "punishments", "local_news", "audit_logs", "economy", "attendance", "fines", "prison", "executions", "civic_services", "transport", "citizens", "regions", "archived_goods", "state_shops", "population_stats", "member_notices", "tickets", "nation"):
                     await bot.load_extension(f"cogs.{name}")
                 bot.tree.clear_commands(guild=None)
                 bot.tree.clear_commands(guild=bot.target_guild)
@@ -334,7 +334,7 @@ class Basics(unittest.TestCase):
                     else:
                         names.append(command.name)
                 self.assertEqual(set(names), {"계좌 잔액", "계좌 송금", "계좌 내역", "계좌 정보", "계좌 순위",
-                                             "제재 경고", "제재 벌금", "제재 감옥", "제재 감형", "제재 처형", "국고 조정", "국고 지급", "국고 잔액", "국고 내역", "국고 그래프", "도움말", "청소", "시민 정보", "시민 주민등록증", "시민 대시보드", "지역 정보", "지역 목록", "지역 인구", "지역 지도", "지역 순위", "우편함 확인", "상품 보관함"})
+                                 "제재 경고", "제재 벌금", "제재 감옥", "제재 감형", "제재 처형", "국고 조정", "국고 지급", "국고 잔액", "국고 내역", "국고 그래프", "도움말", "청소", "시민 정보", "시민 주민등록증", "시민 대시보드", "지역 정보", "지역 목록", "지역 인구", "지역 지도", "지역 순위", "우편함 확인", "상품 보관함", "출석체크", "출첵", "출석복구"})
                 self.assertNotIn('기업', {command.name for command in commands})
                 self.assertNotIn('상점', {command.name for command in commands})
                 self.assertIsNotNone(bot.get_cog('StateShops'))

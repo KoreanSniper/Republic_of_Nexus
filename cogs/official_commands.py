@@ -20,6 +20,24 @@ from util.tickets import ticket_staff
 class OfficialCommands(commands.Cog):
     """공식 명세 중 기존 동작으로 연결할 수 있는 명령어만 등록한다."""
 
+    @app_commands.command(name='출석체크', description='오늘 출석하고 연속 출석 보상을 받습니다.')
+    @app_commands.guild_only()
+    async def attendance_check(self, interaction: discord.Interaction):
+        """정식 출석 명령어를 공통 처리기로 전달한다."""
+        await self.bot.get_cog('Attendance').attend(interaction)
+
+    @app_commands.command(name='출첵', description='출석체크와 동일하게 오늘 출석을 처리합니다.')
+    @app_commands.guild_only()
+    async def attendance_alias(self, interaction: discord.Interaction):
+        """축약 출석 명령어도 같은 날짜 기록과 보상 처리기를 사용한다."""
+        await self.bot.get_cog('Attendance').attend(interaction)
+
+    @app_commands.command(name='출석복구', description='최근 미출석을 최대 3일 선택해 비용 확인 후 복구합니다.')
+    @app_commands.guild_only()
+    async def attendance_repair(self, interaction: discord.Interaction):
+        """복구 날짜와 비용을 확인하는 비공개 화면을 연다."""
+        await self.bot.get_cog('Attendance').repair(interaction)
+
     accounts = app_commands.Group(name="계좌", description="개인 Nex 계좌를 이용합니다.", guild_only=True)
     sanctions = app_commands.Group(name="제재", description="권한에 따라 시민을 제재합니다.", guild_only=True)
     treasury = app_commands.Group(name="국고", description="국고의 화폐를 관리합니다.", guild_only=True)
