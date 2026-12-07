@@ -4,6 +4,7 @@ import json
 
 from util.civic_runtime import execution_pending
 from util.moderation import transaction, audit_change
+from util.prison_escape import active_escape
 
 
 def shorten_sentence(db, request_id, user_id, guild_id, now):
@@ -16,6 +17,8 @@ def shorten_sentence(db, request_id, user_id, guild_id, now):
             return json.loads(previous['result'])
         if execution_pending(cursor, user_id):
             raise ValueError('예약 제재 대기 중에는 형기를 줄일 수 없습니다.')
+        if active_escape(cursor, user_id):
+            raise ValueError('탈옥 중에는 형기가 정지되어 형기 단축 버튼을 사용할 수 없습니다.')
         rows = cursor.execute("SELECT p.* FROM prison_sentences p JOIN moderation_actions a ON a.id=p.action_id WHERE p.user_id=? AND a.guild_id=? AND p.active=1 AND (p.ends_at IS NULL OR p.ends_at>?) AND a.sanction_status='success' AND a.is_revoked=0 AND a.is_false_positive=0 ORDER BY p.started_at,p.action_id", (user_id, guild_id, now)).fetchall()
         if not rows:
             raise ValueError('줄일 수 있는 감옥 형기가 없습니다.')
