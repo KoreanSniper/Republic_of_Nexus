@@ -11,7 +11,8 @@
       "create_name": "현행법령",
       "create_categories": [
         "중앙행정청"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "CITIZEN_SHIP_CHANNEL_ID",
@@ -24,7 +25,8 @@
       "create_name": "시민권취득",
       "create_categories": [
         "중앙행정청"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "PRISON_CHANNEL_ID",
@@ -36,7 +38,8 @@
       "create_name": "감옥",
       "create_categories": [
         "감옥"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "PUNISHMENT_CHANNEL_ID",
@@ -49,7 +52,8 @@
       "create_name": "처벌기록",
       "create_categories": [
         "관리자"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "MESSAGE_LOG_CHANNEL_ID",
@@ -61,7 +65,8 @@
       "create_name": "메시지기록",
       "create_categories": [
         "관리자"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "COMMAND_LOG_CHANNEL_ID",
@@ -73,35 +78,32 @@
       "create_name": "명령어기록",
       "create_categories": [
         "관리자"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "WELCOME_CHANNEL_ID",
       "kind": "text",
       "keywords": [
-        "환영",
-        "입출국",
-        "입퇴장",
-        "입국기록"
+        "✈️ㅣ국제공항"
       ],
-      "create_name": "환영",
+      "create_name": "✈️ㅣ국제공항",
       "create_categories": [
         "중앙행정청"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "LEAVE_CHANNEL_ID",
       "kind": "text",
       "keywords": [
-        "퇴장",
-        "입출국",
-        "입퇴장",
-        "국외이주"
+        "✈️ㅣ국제공항"
       ],
-      "create_name": "퇴장",
+      "create_name": "✈️ㅣ국제공항",
       "create_categories": [
         "중앙행정청"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "TICKET_CHANNEL_ID",
@@ -114,7 +116,8 @@
       "create_name": "민원",
       "create_categories": [
         "중앙행정청"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "SHOP_LOG_CHANNEL_ID",
@@ -127,7 +130,8 @@
       "create_categories": [
         "관리자"
       ],
-      "autofill": false
+      "autofill": false,
+      "match": "contains"
     },
     {
       "key": "SHOP_NOTIFICATION_CHANNEL_ID",
@@ -139,7 +143,8 @@
       "create_categories": [
         "중앙행정청"
       ],
-      "autofill": false
+      "autofill": false,
+      "match": "contains"
     },
     {
       "key": "TICKET_CATEGORY_ID",
@@ -148,7 +153,8 @@
         "민원",
         "민원신고",
         "민원처리"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "POPULATION_TOTAL_CHANNEL_ID",
@@ -160,7 +166,8 @@
       "create_name": "🟢ㅣ총인구",
       "create_categories": [
         "통계"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "POPULATION_CITIZEN_CHANNEL_ID",
@@ -173,7 +180,8 @@
       "create_name": "🟣ㅣ국민",
       "create_categories": [
         "통계"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "POPULATION_BOT_CHANNEL_ID",
@@ -185,7 +193,8 @@
       "create_name": "🔵ㅣ봇",
       "create_categories": [
         "통계"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "NATION_STATS_CHANNEL_ID",
@@ -197,7 +206,8 @@
       "create_name": "{nation_name}제{republic_number}공화국통계",
       "create_categories": [
         "통계"
-      ]
+      ],
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_ID",
@@ -212,7 +222,8 @@
         "음성채널",
         "음성채팅"
       ],
-      "autofill": false
+      "autofill": false,
+      "match": "contains"
     },
     {
       "key": "CITIZEN_ROLE_ID",
@@ -222,7 +233,7 @@
         "국민",
         "Citizen"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "system_roles"
     },
     {
@@ -233,7 +244,7 @@
         "수감자",
         "죄수"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "system_roles"
     },
     {
@@ -243,7 +254,7 @@
         "이동중",
         "이동"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "system_roles"
     },
     {
@@ -253,7 +264,7 @@
         "상점관리자",
         "경제관리자"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "system_roles",
       "autofill": false
     },
@@ -263,9 +274,11 @@
       "keywords": [
         "관리자",
         "총관리자",
-        "민원관리자"
+        "민원관리자",
+        "👑ㅣ일반관리자",
+        "👑ㅣ국왕"
       ],
-      "match": "exact"
+      "match": "contains"
     },
     {
       "key": "DEPARTMENT_ROLE_1_ID",
@@ -275,7 +288,7 @@
         "01 Nexus",
         "넥서스"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "region_roles"
     },
     {
@@ -294,7 +307,8 @@
         "넥서스"
       ],
       "exclusive_group": "LOCAL_NEWS",
-      "create_name": "뉴스"
+      "create_name": "뉴스",
+      "match": "contains"
     },
     {
       "key": "TERMINAL_CHANNEL_1_ID",
@@ -308,24 +322,21 @@
         "넥서스"
       ],
       "exclusive_group": "TERMINAL",
-      "create_name": "터미널"
+      "create_name": "터미널",
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_1_ID",
       "kind": "voice",
       "keywords": [
-        "임시음성방생성",
-        "임시음성채팅방",
-        "음성방생성",
-        "음성방만들기"
+        "🔊ㅣ임시음성생성기"
       ],
       "categories": [
-        "Nexus",
-        "01 Nexus",
-        "넥서스"
+        "Nexus"
       ],
       "exclusive_group": "ORBIT_TEMP_VOICE",
-      "create_name": "임시음성방생성"
+      "create_name": "🔊ㅣ임시음성생성기",
+      "match": "contains"
     },
     {
       "key": "STATE_SHOP_CHANNEL_1_ID",
@@ -342,7 +353,8 @@
         "넥서스"
       ],
       "exclusive_group": "STATE_SHOP",
-      "create_name": "국영지역상점"
+      "create_name": "국영지역상점",
+      "match": "contains"
     },
     {
       "key": "DEPARTMENT_ROLE_2_ID",
@@ -351,7 +363,7 @@
         "Arden",
         "02 Arden"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "region_roles"
     },
     {
@@ -369,7 +381,8 @@
         "02 Arden"
       ],
       "exclusive_group": "LOCAL_NEWS",
-      "create_name": "뉴스"
+      "create_name": "뉴스",
+      "match": "contains"
     },
     {
       "key": "TERMINAL_CHANNEL_2_ID",
@@ -382,23 +395,21 @@
         "02 Arden"
       ],
       "exclusive_group": "TERMINAL",
-      "create_name": "터미널"
+      "create_name": "터미널",
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_2_ID",
       "kind": "voice",
       "keywords": [
-        "임시음성방생성",
-        "임시음성채팅방",
-        "음성방생성",
-        "음성방만들기"
+        "🔊ㅣ임시음성생성기"
       ],
       "categories": [
-        "Arden",
-        "02 Arden"
+        "Arden"
       ],
       "exclusive_group": "ORBIT_TEMP_VOICE",
-      "create_name": "임시음성방생성"
+      "create_name": "🔊ㅣ임시음성생성기",
+      "match": "contains"
     },
     {
       "key": "STATE_SHOP_CHANNEL_2_ID",
@@ -414,7 +425,8 @@
         "02 Arden"
       ],
       "exclusive_group": "STATE_SHOP",
-      "create_name": "국영지역상점"
+      "create_name": "국영지역상점",
+      "match": "contains"
     },
     {
       "key": "DEPARTMENT_ROLE_3_ID",
@@ -424,7 +436,7 @@
         "03 Velois",
         "벨로아"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "region_roles"
     },
     {
@@ -443,7 +455,8 @@
         "벨로아"
       ],
       "exclusive_group": "LOCAL_NEWS",
-      "create_name": "뉴스"
+      "create_name": "뉴스",
+      "match": "contains"
     },
     {
       "key": "TERMINAL_CHANNEL_3_ID",
@@ -457,24 +470,21 @@
         "벨로아"
       ],
       "exclusive_group": "TERMINAL",
-      "create_name": "터미널"
+      "create_name": "터미널",
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_3_ID",
       "kind": "voice",
       "keywords": [
-        "임시음성방생성",
-        "임시음성채팅방",
-        "음성방생성",
-        "음성방만들기"
+        "🔊ㅣ임시음성생성기"
       ],
       "categories": [
-        "Velois",
-        "03 Velois",
-        "벨로아"
+        "Velois"
       ],
       "exclusive_group": "ORBIT_TEMP_VOICE",
-      "create_name": "임시음성방생성"
+      "create_name": "🔊ㅣ임시음성생성기",
+      "match": "contains"
     },
     {
       "key": "STATE_SHOP_CHANNEL_3_ID",
@@ -491,7 +501,8 @@
         "벨로아"
       ],
       "exclusive_group": "STATE_SHOP",
-      "create_name": "국영지역상점"
+      "create_name": "국영지역상점",
+      "match": "contains"
     },
     {
       "key": "DEPARTMENT_ROLE_4_ID",
@@ -500,7 +511,7 @@
         "Lumière",
         "04 Lumière"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "region_roles"
     },
     {
@@ -518,7 +529,8 @@
         "04 Lumière"
       ],
       "exclusive_group": "LOCAL_NEWS",
-      "create_name": "뉴스"
+      "create_name": "뉴스",
+      "match": "contains"
     },
     {
       "key": "TERMINAL_CHANNEL_4_ID",
@@ -531,23 +543,21 @@
         "04 Lumière"
       ],
       "exclusive_group": "TERMINAL",
-      "create_name": "터미널"
+      "create_name": "터미널",
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_4_ID",
       "kind": "voice",
       "keywords": [
-        "임시음성방생성",
-        "임시음성채팅방",
-        "음성방생성",
-        "음성방만들기"
+        "🔊ㅣ임시음성생성기"
       ],
       "categories": [
-        "Lumière",
-        "04 Lumière"
+        "Lumière"
       ],
       "exclusive_group": "ORBIT_TEMP_VOICE",
-      "create_name": "임시음성방생성"
+      "create_name": "🔊ㅣ임시음성생성기",
+      "match": "contains"
     },
     {
       "key": "STATE_SHOP_CHANNEL_4_ID",
@@ -563,7 +573,8 @@
         "04 Lumière"
       ],
       "exclusive_group": "STATE_SHOP",
-      "create_name": "국영지역상점"
+      "create_name": "국영지역상점",
+      "match": "contains"
     },
     {
       "key": "DEPARTMENT_ROLE_5_ID",
@@ -572,7 +583,7 @@
         "Monterre",
         "05 Monterre"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "region_roles"
     },
     {
@@ -590,7 +601,8 @@
         "05 Monterre"
       ],
       "exclusive_group": "LOCAL_NEWS",
-      "create_name": "뉴스"
+      "create_name": "뉴스",
+      "match": "contains"
     },
     {
       "key": "TERMINAL_CHANNEL_5_ID",
@@ -603,23 +615,21 @@
         "05 Monterre"
       ],
       "exclusive_group": "TERMINAL",
-      "create_name": "터미널"
+      "create_name": "터미널",
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_5_ID",
       "kind": "voice",
       "keywords": [
-        "임시음성방생성",
-        "임시음성채팅방",
-        "음성방생성",
-        "음성방만들기"
+        "🔊ㅣ임시음성생성기"
       ],
       "categories": [
-        "Monterre",
-        "05 Monterre"
+        "Monterre"
       ],
       "exclusive_group": "ORBIT_TEMP_VOICE",
-      "create_name": "임시음성방생성"
+      "create_name": "🔊ㅣ임시음성생성기",
+      "match": "contains"
     },
     {
       "key": "STATE_SHOP_CHANNEL_5_ID",
@@ -635,7 +645,8 @@
         "05 Monterre"
       ],
       "exclusive_group": "STATE_SHOP",
-      "create_name": "국영지역상점"
+      "create_name": "국영지역상점",
+      "match": "contains"
     },
     {
       "key": "DEPARTMENT_ROLE_6_ID",
@@ -644,7 +655,7 @@
         "Serein",
         "06 Serein"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "region_roles"
     },
     {
@@ -662,7 +673,8 @@
         "06 Serein"
       ],
       "exclusive_group": "LOCAL_NEWS",
-      "create_name": "뉴스"
+      "create_name": "뉴스",
+      "match": "contains"
     },
     {
       "key": "TERMINAL_CHANNEL_6_ID",
@@ -675,23 +687,21 @@
         "06 Serein"
       ],
       "exclusive_group": "TERMINAL",
-      "create_name": "터미널"
+      "create_name": "터미널",
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_6_ID",
       "kind": "voice",
       "keywords": [
-        "임시음성방생성",
-        "임시음성채팅방",
-        "음성방생성",
-        "음성방만들기"
+        "🔊ㅣ임시음성생성기"
       ],
       "categories": [
-        "Serein",
-        "06 Serein"
+        "Serein"
       ],
       "exclusive_group": "ORBIT_TEMP_VOICE",
-      "create_name": "임시음성방생성"
+      "create_name": "🔊ㅣ임시음성생성기",
+      "match": "contains"
     },
     {
       "key": "STATE_SHOP_CHANNEL_6_ID",
@@ -707,7 +717,8 @@
         "06 Serein"
       ],
       "exclusive_group": "STATE_SHOP",
-      "create_name": "국영지역상점"
+      "create_name": "국영지역상점",
+      "match": "contains"
     },
     {
       "key": "DEPARTMENT_ROLE_7_ID",
@@ -716,7 +727,7 @@
         "Valen",
         "07 Valen"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "region_roles"
     },
     {
@@ -734,7 +745,8 @@
         "07 Valen"
       ],
       "exclusive_group": "LOCAL_NEWS",
-      "create_name": "뉴스"
+      "create_name": "뉴스",
+      "match": "contains"
     },
     {
       "key": "TERMINAL_CHANNEL_7_ID",
@@ -747,23 +759,21 @@
         "07 Valen"
       ],
       "exclusive_group": "TERMINAL",
-      "create_name": "터미널"
+      "create_name": "터미널",
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_7_ID",
       "kind": "voice",
       "keywords": [
-        "임시음성방생성",
-        "임시음성채팅방",
-        "음성방생성",
-        "음성방만들기"
+        "🔊ㅣ임시음성생성기"
       ],
       "categories": [
-        "Valen",
-        "07 Valen"
+        "Valen"
       ],
       "exclusive_group": "ORBIT_TEMP_VOICE",
-      "create_name": "임시음성방생성"
+      "create_name": "🔊ㅣ임시음성생성기",
+      "match": "contains"
     },
     {
       "key": "STATE_SHOP_CHANNEL_7_ID",
@@ -779,7 +789,8 @@
         "07 Valen"
       ],
       "exclusive_group": "STATE_SHOP",
-      "create_name": "국영지역상점"
+      "create_name": "국영지역상점",
+      "match": "contains"
     },
     {
       "key": "DEPARTMENT_ROLE_8_ID",
@@ -788,7 +799,7 @@
         "Norvel",
         "08 Norvel"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "region_roles"
     },
     {
@@ -806,7 +817,8 @@
         "08 Norvel"
       ],
       "exclusive_group": "LOCAL_NEWS",
-      "create_name": "뉴스"
+      "create_name": "뉴스",
+      "match": "contains"
     },
     {
       "key": "TERMINAL_CHANNEL_8_ID",
@@ -819,23 +831,21 @@
         "08 Norvel"
       ],
       "exclusive_group": "TERMINAL",
-      "create_name": "터미널"
+      "create_name": "터미널",
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_8_ID",
       "kind": "voice",
       "keywords": [
-        "임시음성방생성",
-        "임시음성채팅방",
-        "음성방생성",
-        "음성방만들기"
+        "🔊ㅣ임시음성생성기"
       ],
       "categories": [
-        "Norvel",
-        "08 Norvel"
+        "Norvel"
       ],
       "exclusive_group": "ORBIT_TEMP_VOICE",
-      "create_name": "임시음성방생성"
+      "create_name": "🔊ㅣ임시음성생성기",
+      "match": "contains"
     },
     {
       "key": "STATE_SHOP_CHANNEL_8_ID",
@@ -851,7 +861,8 @@
         "08 Norvel"
       ],
       "exclusive_group": "STATE_SHOP",
-      "create_name": "국영지역상점"
+      "create_name": "국영지역상점",
+      "match": "contains"
     },
     {
       "key": "DEPARTMENT_ROLE_9_ID",
@@ -860,7 +871,7 @@
         "Ester",
         "09 Ester"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "region_roles"
     },
     {
@@ -878,7 +889,8 @@
         "09 Ester"
       ],
       "exclusive_group": "LOCAL_NEWS",
-      "create_name": "뉴스"
+      "create_name": "뉴스",
+      "match": "contains"
     },
     {
       "key": "TERMINAL_CHANNEL_9_ID",
@@ -891,23 +903,21 @@
         "09 Ester"
       ],
       "exclusive_group": "TERMINAL",
-      "create_name": "터미널"
+      "create_name": "터미널",
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_9_ID",
       "kind": "voice",
       "keywords": [
-        "임시음성방생성",
-        "임시음성채팅방",
-        "음성방생성",
-        "음성방만들기"
+        "🔊ㅣ임시음성생성기"
       ],
       "categories": [
-        "Ester",
-        "09 Ester"
+        "Ester"
       ],
       "exclusive_group": "ORBIT_TEMP_VOICE",
-      "create_name": "임시음성방생성"
+      "create_name": "🔊ㅣ임시음성생성기",
+      "match": "contains"
     },
     {
       "key": "STATE_SHOP_CHANNEL_9_ID",
@@ -923,7 +933,8 @@
         "09 Ester"
       ],
       "exclusive_group": "STATE_SHOP",
-      "create_name": "국영지역상점"
+      "create_name": "국영지역상점",
+      "match": "contains"
     },
     {
       "key": "DEPARTMENT_ROLE_10_ID",
@@ -932,7 +943,7 @@
         "Solea",
         "10 Solea"
       ],
-      "match": "exact",
+      "match": "contains",
       "exclusive_group": "region_roles"
     },
     {
@@ -950,7 +961,8 @@
         "10 Solea"
       ],
       "exclusive_group": "LOCAL_NEWS",
-      "create_name": "뉴스"
+      "create_name": "뉴스",
+      "match": "contains"
     },
     {
       "key": "TERMINAL_CHANNEL_10_ID",
@@ -963,23 +975,21 @@
         "10 Solea"
       ],
       "exclusive_group": "TERMINAL",
-      "create_name": "터미널"
+      "create_name": "터미널",
+      "match": "contains"
     },
     {
       "key": "ORBIT_TEMP_VOICE_CHANNEL_10_ID",
       "kind": "voice",
       "keywords": [
-        "임시음성방생성",
-        "임시음성채팅방",
-        "음성방생성",
-        "음성방만들기"
+        "🔊ㅣ임시음성생성기"
       ],
       "categories": [
-        "Solea",
-        "10 Solea"
+        "Solea"
       ],
       "exclusive_group": "ORBIT_TEMP_VOICE",
-      "create_name": "임시음성방생성"
+      "create_name": "🔊ㅣ임시음성생성기",
+      "match": "contains"
     },
     {
       "key": "STATE_SHOP_CHANNEL_10_ID",
@@ -995,7 +1005,8 @@
         "10 Solea"
       ],
       "exclusive_group": "STATE_SHOP",
-      "create_name": "국영지역상점"
+      "create_name": "국영지역상점",
+      "match": "contains"
     }
   ]
 }

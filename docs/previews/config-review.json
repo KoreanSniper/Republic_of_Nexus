@@ -1,0 +1,31 @@
+{
+  "embeds": [
+    {
+      "footer": {
+        "text": "Nexus | 설정 동기화 • 채널 종류 변경 시 기존 채널은 보존합니다."
+      },
+      "fields": [
+        {
+          "inline": false,
+          "name": "설정",
+          "value": "`TEST_CHANNEL_ID`"
+        },
+        {
+          "inline": false,
+          "name": "현재 서버",
+          "value": "다른이름 · `text`\nID: `11`"
+        },
+        {
+          "inline": false,
+          "name": "봇의 예상",
+          "value": "규칙 · `text`\n지역: 제한 없음"
+        }
+      ],
+      "flags": 0,
+      "color": 15105570,
+      "type": "rich",
+      "description": "✅ **서버 기준** · 봇의 탐색 키워드·종류를 현재 서버에 맞춥니다.\n❎ **봇 기준** · 서버의 이름·종류·지역 카테고리를 기존 규칙에 맞춥니다.\n봇을 제외한 사용자 한 명의 반응으로 처리됩니다.",
+      "title": "🔧 서버 설정 확인"
+    }
+  ]
+}

@@ -98,6 +98,16 @@ class DiscoveryTests(unittest.TestCase):
         self.assertNotIn('STATE_SHOP_CHANNEL_1_ID',changes)
         self.assertTrue(any(item['status']=='duplicate_binding' for item in issues))
 
+    def test_keyword_in_channel_and_role_name_even_with_legacy_exact(self):
+        """이름 앞뒤에 다른 글자가 있어도 포함된 키워드로 일치 처리한다."""
+        from util.config_discovery import rule_score
+        for kind in ('text','voice','role','category'):
+            item=dict(kind=kind,name='안내시민전용',category_name='')
+            rule=dict(kind=kind,keywords=['시민'],match='exact')
+            self.assertGreater(rule_score(item,rule),0)
+            item['name']='전혀다른이름'
+            self.assertEqual(rule_score(item,rule),0)
+
     def test_unmapped_id_is_checked_and_zero_is_not_blank(self):
         """추가 ID 키도 존재 여부를 확인하며 명시한 잘못된 값은 자동 교체하지 않는다."""
         self.values['CUSTOM_CHANNEL_ID']='777'

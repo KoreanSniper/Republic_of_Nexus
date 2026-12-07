@@ -47,7 +47,7 @@ def snapshot_guild(guild):
 
 
 def rule_score(item,rule):
-    """지역 카테고리와 종류를 우선 제한하고 완전 일치 뒤 키워드 포함을 평가한다."""
+    """지역·종류를 제한한 뒤 이름에 키워드가 포함되면 일치로 평가한다."""
     kind='role' if rule['kind']=='roles' else rule['kind']
     if item['kind']!=kind or item.get('managed') or item.get('default'):
         return 0
@@ -60,7 +60,7 @@ def rule_score(item,rule):
     aliases={normalized(value) for value in rule.get('keywords',[]) if normalized(value)}
     if name in aliases:
         return 2
-    if rule.get('match','exact' if kind=='role' else 'contains')=='contains' and any(alias in name for alias in aliases):
+    if any(alias in name for alias in aliases):
         return 1
     return 0
 
@@ -186,6 +186,8 @@ def load_discovery_settings(snapshot,path):
                 raise ValueError('키워드와 카테고리는 비어 있지 않은 문자열 목록이어야 합니다.')
         if rule.get('match','exact') not in ('exact','contains'):
             raise ValueError('이름 비교 방식은 exact 또는 contains여야 합니다.')
+        # 과거 exact 설정도 사용자 명세에 따라 포함 비교로 해석한다.
+        rule['match']='contains'
         if rule.get('exclusive_group') is not None and not isinstance(rule['exclusive_group'],str):
             raise ValueError('중복 연결 방지 그룹은 문자열이어야 합니다.')
         rule['keywords']=[item.replace('{nation_name}',str(config.get('NATION_NAME','Nexus'))).replace('{republic_number}',str(config.get('REPUBLIC_NUMBER','1'))) for item in rule.get('keywords',[])]

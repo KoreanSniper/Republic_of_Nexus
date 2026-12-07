@@ -6,6 +6,8 @@ Nexus 공화국의 단일 서버용 Discord 봇과 독립 음성 서비스 봇 O
 
 Python과 의존성을 준비한 뒤 Windows에서 `start.bat`을 실행하면 통합 GUI 런처가 열립니다. Nexus와 ORBIT을 함께 또는 따로 시작할 수 있습니다. 음성 기능에는 FFmpeg도 필요합니다.
 
+GUI 없이 콘솔에서 두 봇을 함께 실행하려면 `python Start.py`를 사용하세요. 프로젝트 가상환경이 있으면 자동으로 사용하며, 로그에는 봇 이름이 표시됩니다. Ctrl+C로 두 봇을 함께 종료합니다. 두 봇은 별도 프로세스이므로 한쪽 오류가 다른 쪽을 종료시키지 않습니다. 기존 `start.bat`은 GUI 실행용으로 유지합니다.
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-orbit.txt

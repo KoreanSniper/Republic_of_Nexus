@@ -121,6 +121,8 @@ class NexusBot(commands.Bot):
 
     async def load_services(self):
         """자동 설정 이후 기능을 연결하고 공식 명령어를 지정 서버에 동기화한다."""
+        if "cogs.config_review" not in self.extensions:
+            await self.load_extension("cogs.config_review")
         if not getattr(self, "rules_view", None):
             self.rules_view = RulesView(cursor)
             self.add_view(self.rules_view)
