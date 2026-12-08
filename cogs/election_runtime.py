@@ -243,12 +243,14 @@ class ElectionRuntime(commands.Cog):
         record_clock_heartbeat(db,stamp)
 
     async def channel(self,guild,name,config):
-        """루트 공개 채널 ID를 우선하고 지정 서버의 텍스트 채널만 허용한다."""
+        """루트 채널 ID를 우선하고 미사용 홍보 채널의 빈 설정은 조용히 건너뛴다."""
         mapping={'ballot':'ELECTION_BALLOT_CHANNEL_ID','campaign':'ELECTION_CAMPAIGN_CHANNEL_ID','news':'NATIONAL_NEWS_CHANNEL_ID'}
         ident=getattr(self.bot,'public_config',{}).get(mapping[name]) or config['channels'].get(name)
         if not ident:
-            if name!='news':
+            if name=='ballot':
                 self.report(name,f'{mapping[name]} 설정이 비어 있습니다.')
+            else:
+                self.errors.pop(name,None)
             return None
         if not str(ident).isascii() or not str(ident).isdecimal():
             raise ValueError(f'{mapping[name]}에는 채널 ID 숫자를 입력하세요.')
@@ -265,8 +267,17 @@ class ElectionRuntime(commands.Cog):
         if not config['enabled']:
             await sync_election_permissions(db,guild,None,None,None,None,None)
             return
-        ballot=await self.channel(guild,'ballot',config)
-        campaign=await self.channel(guild,'campaign',config)
+        channels={}
+        for name in ('ballot','campaign'):
+            try:
+                channels[name]=await self.channel(guild,name,config)
+            except discord.NotFound:
+                channels[name]=None
+                self.report(name,'설정된 채널이 삭제되었거나 서버에 없습니다. 해당 채널만 건너뜁니다.')
+            except (discord.HTTPException,ValueError) as error:
+                channels[name]=None
+                self.report(name,f'채널 확인 실패: {error}. 해당 채널만 건너뜁니다.')
+        ballot,campaign=channels['ballot'],channels['campaign']
         modes=permission_modes(db,int(time.time()),config['enabled'])
         citizen=guild.get_role(self.bot.citizen_role_id) if self.bot.citizen_role_id else None
         await sync_election_permissions(db,guild,ballot,campaign,citizen,*modes)

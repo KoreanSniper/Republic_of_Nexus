@@ -197,6 +197,39 @@ class RuntimeDiscordTests(unittest.IsolatedAsyncioTestCase):
         with transaction(self.db) as cursor:
             news(cursor,'notice','2027-01',1,'🗳️ 선거 공고','가짜 시민 대상 일정 안내',self.now)
 
+    async def test_unused_campaign_is_silent_but_missing_ballot_warns(self):
+        """빈 홍보 설정은 정상 미사용이고 필수 투표소 누락만 경고한다."""
+        self.bot.public_config={}
+        config=dict(self.config,channels=dict(self.config['channels'],campaign='',ballot=''))
+        self.cog.errors['campaign']='이전 오류'
+        with patch.object(self.cog,'report') as report:
+            self.assertIsNone(await self.cog.channel(self.guild,'campaign',config))
+            report.assert_not_called()
+            self.assertNotIn('campaign',self.cog.errors)
+            self.assertIsNone(await self.cog.channel(self.guild,'ballot',config))
+            self.assertEqual(report.call_args.args[0],'ballot')
+
+    async def test_deleted_campaign_does_not_block_ballot_permissions(self):
+        """삭제된 홍보 채널의 404가 투표소 권한 적용을 막지 않는다."""
+        ballot=self.channel(88)
+        self.bot.public_config={'ELECTION_BALLOT_CHANNEL_ID':'88','ELECTION_CAMPAIGN_CHANNEL_ID':'89'}
+        response=SimpleNamespace(status=404,reason='Not Found')
+        self.guild.fetch_channel=AsyncMock(side_effect=discord.NotFound(response,'Unknown Channel'))
+        with patch('cogs.election_runtime.permission_modes',return_value=(True,False)):
+            await self.cog.sync_permissions(self.guild,dict(self.config,enabled=True))
+        self.assertTrue(ballot.overwrites_for(self.roles[66]).view_channel)
+        self.assertIn('campaign',self.cog.errors)
+
+    async def test_inaccessible_campaign_does_not_block_ballot_permissions(self):
+        """홍보 채널 접근 권한이 없어도 정상 투표소는 동기화한다."""
+        ballot=self.channel(88)
+        self.bot.public_config={'ELECTION_BALLOT_CHANNEL_ID':'88','ELECTION_CAMPAIGN_CHANNEL_ID':'89'}
+        response=SimpleNamespace(status=403,reason='Forbidden')
+        self.guild.fetch_channel=AsyncMock(side_effect=discord.Forbidden(response,'Missing Access'))
+        with patch('cogs.election_runtime.permission_modes',return_value=(True,False)):
+            await self.cog.sync_permissions(self.guild,dict(self.config,enabled=True))
+        self.assertTrue(ballot.overwrites_for(self.roles[66]).view_channel)
+
     async def test_ballot_open_restore_and_no_repeated_api_calls(self):
         """투표함 권한 복원은 원래 NULL과 관리 외 권한을 보존한다."""
         ballot=self.channel(88)
