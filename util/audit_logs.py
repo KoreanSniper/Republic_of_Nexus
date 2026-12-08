@@ -92,6 +92,8 @@ def command_name(interaction):
 
 def command_arguments(interaction, bot_token=None):
     """명령의 일반 인자는 표시하되 비밀 이름과 토큰 값은 가린다."""
+    if command_name(interaction)=='선거 투표':
+        return '비밀투표 인자는 기록하지 않습니다.'
     options = (interaction.data or {}).get('options') or []
     while any(item.get('type') in (1, 2) for item in options):
         options = next(item for item in options if item.get('type') in (1, 2)).get('options') or []

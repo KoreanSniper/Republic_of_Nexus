@@ -156,6 +156,24 @@ class NexusBot(commands.Bot):
             await self.load_extension("cogs.regions")
         if "cogs.archived_goods" not in self.extensions:
             await self.load_extension("cogs.archived_goods")
+        if "cogs.parties" not in self.extensions:
+            await self.load_extension("cogs.parties")
+        if "cogs.election_candidates" not in self.extensions:
+            await self.load_extension("cogs.election_candidates")
+        if "cogs.election_runtime" not in self.extensions:
+            await self.load_extension("cogs.election_runtime")
+        if "cogs.election_voting" not in self.extensions:
+            await self.load_extension("cogs.election_voting")
+        if "cogs.election_results" not in self.extensions:
+            await self.load_extension("cogs.election_results")
+        if "cogs.election_advertising" not in self.extensions:
+            await self.load_extension("cogs.election_advertising")
+        if "cogs.election_debate" not in self.extensions:
+            await self.load_extension("cogs.election_debate")
+        if "cogs.election_law" not in self.extensions:
+            await self.load_extension("cogs.election_law")
+        if "cogs.election_public_records" not in self.extensions:
+            await self.load_extension("cogs.election_public_records")
         if "cogs.state_shops" not in self.extensions:
             await self.load_extension("cogs.state_shops")
         if "cogs.population_stats" not in self.extensions:

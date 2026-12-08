@@ -22,9 +22,12 @@ from util.economy import (
 from util.economy_views import AccountView, TransactionView, TransferConfirmation
 from util.moderation import audit_change, transaction
 from util.punishment import member_policies
+from util.public_finance import retire_treasury
 
 LOGGER = logging.getLogger(__name__)
 TRANSACTION_NAMES = {
+    'election_registration':'후보 등록비 소각','election_fee_refund':'후보 등록비 신규 발행 반환',
+    'party_founding':'정당 창당비 소각','party_rename':'정당 이름 변경비 소각','party_donation':'정당 기부',
     "attendance_reward": "출석 보상", "attendance_repair": "출석 복구비",
     "transfer": "송금", "transfer_tax": "송금세", "daily_allowance": "일일 지원금",
     "initial_grant": "최초 계좌 지급", "admin_adjustment": "관리자 재산 조정",
@@ -102,6 +105,7 @@ class Economy(commands.Cog):
                 raise ValueError("이 Nex 데이터는 다른 서버에 연결되어 있습니다. 기존 서버 ID를 확인하세요.")
             if not row:
                 cursor.execute("INSERT INTO settings(key,value,description) VALUES ('economy.guild_id',?,'Nex 데이터 전용 서버 ID')", (str(self.bot.target_guild.id),))
+        retire_treasury(db,int(time.time()))
 
     def cog_unload(self):
         """Cog 제거 시 지원금 정산 작업을 종료한다."""

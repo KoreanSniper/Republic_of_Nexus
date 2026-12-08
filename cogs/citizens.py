@@ -24,7 +24,7 @@ def safe(value, limit=300):
 
 def citizen_embed(connection, user_id, name, category="identity", page=0, guild_id=None):
     """기존 테이블만 읽어 시민의 한 분야를 페이지 단위 임베드로 만든다."""
-    row = connection.execute("SELECT c.*,d.name department_name FROM citizens c LEFT JOIN departments d ON d.id=c.department WHERE user_id=?", (user_id,)).fetchone()
+    row = connection.execute("SELECT c.*,d.name department_name,r.name registered_department_name FROM citizens c LEFT JOIN departments d ON d.id=c.department LEFT JOIN departments r ON r.id=c.registered_department WHERE user_id=?", (user_id,)).fetchone()
     if row is None:
         raise ValueError("등록된 시민 정보가 없습니다. 시민권 신청을 먼저 진행해주세요.")
     embed = discord.Embed(title=f"🪪 시민 {CATEGORIES[category]}", description=safe(name, 80), color=0xD4AF37)
@@ -32,7 +32,7 @@ def citizen_embed(connection, user_id, name, category="identity", page=0, guild_
     if category == "identity":
         party = connection.execute("SELECT p.name FROM party_members m JOIN parties p ON p.id=m.party_id WHERE m.user_id=? AND p.is_active=1", (user_id,)).fetchone()
         positions = connection.execute("SELECT position FROM officials WHERE user_id=? AND is_active=1 ORDER BY id", (user_id,)).fetchall()
-        for label, value in (("시민등록번호", f"NR-{row['citizen_id']:06d}"), ("등록 거주지", row["department_name"]),
+        for label, value in (("시민등록번호", f"NR-{row['citizen_id']:06d}"), ("등록 거주지", row["registered_department_name"]), ("현재 방문 지역", row["department_name"]),
                              ("최초 입국일", f"<t:{int(row['joined_at'])}:D>"), ("재적 상태", "재적" if row["is_active"] else "비재적"),
                              ("소속 정당", safe(party[0]) if party else "없음"), ("직책", ", ".join(safe(r[0], 70) for r in positions)[:1000] or "없음")):
             embed.add_field(name=label, value=value or "미등록")

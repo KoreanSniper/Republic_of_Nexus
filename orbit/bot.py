@@ -50,6 +50,7 @@ class OrbitBot(commands.Bot):
         self.panel_locks = {}
         self.room_panels = {}
         self.discovery_checked = False
+        self.debate_service = None
 
     async def discover_startup_config(self,guild):
         """첫 접속 시 공유 공개 설정을 검사하고 자동 발견된 임시 음성 생성 채널을 반영한다."""
@@ -73,6 +74,8 @@ class OrbitBot(commands.Bot):
     async def setup_hook(self):
         """ORBIT의 영구 컴포넌트와 지정 서버 명령어만 등록한다."""
         await self.add_cog(OrbitCommands(self),guild=self.target_guild)
+        from orbit.debate import DebateService
+        self.debate_service=DebateService(self)
         self.add_view(MusicPanel(self))
         owners = {row["owner_id"] for row in self.store.rows("SELECT owner_id FROM panels WHERE kind='sound'")}
         for owner in owners:
@@ -273,6 +276,8 @@ class OrbitBot(commands.Bot):
             self.background.start()
         if not self.radio_worker.is_running():
             self.radio_worker.start()
+        if not self.debate_worker.is_running():
+            self.debate_worker.start()
         LOGGER.info("ORBIT 접속 완료")
 
     async def on_disconnect(self):
@@ -357,13 +362,23 @@ class OrbitBot(commands.Bot):
         except Exception:
             LOGGER.exception("ORBIT 라디오 편성 갱신 보류")
 
+    @tasks.loop(seconds=2)
+    async def debate_worker(self):
+        """토론 음성 작업을 라디오·음악과 독립적으로 갱신한다."""
+        if not self.is_ready() or self.debate_service is None:
+            return
+        try:
+            await self.debate_service.tick()
+        except Exception as error:
+            LOGGER.warning('ORBIT 토론 연동 보류: %s',type(error).__name__)
+
     async def close(self):
         """이 봇의 작업·연결·저장소만 종료하고 Nexus에는 신호를 보내지 않는다."""
         async with self.close_lock:
             self.shutting_down = True
             if self.store_closed:
                 return
-            for loop in (self.background,self.radio_worker):
+            for loop in (self.background,self.radio_worker,self.debate_worker):
                 task = loop.get_task()
                 loop.cancel()
                 if task and task is not asyncio.current_task():
@@ -371,6 +386,8 @@ class OrbitBot(commands.Bot):
                         await task
                     except asyncio.CancelledError:
                         pass
+            if self.debate_service is not None:
+                await self.debate_service.close()
             for guild_id in list(self.engine.sessions):
                 try:
                     await self.engine.disconnect(guild_id,reason="ORBIT 프로세스 정상 종료")

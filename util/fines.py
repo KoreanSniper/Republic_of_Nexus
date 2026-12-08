@@ -7,6 +7,7 @@ from util.economy import active_account, move_money, prior_request, save_request
 from util.local_news import resolve_department
 from util.moderation import audit_change, log_result, transaction
 from util.punishment import protect_target, require_authority
+from util.public_finance import treasury_retired
 
 
 def migrate_fines(db):
@@ -163,7 +164,7 @@ def reduce_fines(db, interaction, target, amount, stamp, guild_id):
         if not changes:
             raise ValueError("감형할 유효 벌금이 없습니다. 신규 벌금 원장에 연결된 기록만 처리합니다.")
         refund_total = sum(item[2] for item in changes)
-        if cursor.execute("SELECT balance FROM treasury WHERE id=1").fetchone()[0] < refund_total:
+        if not treasury_retired(cursor) and cursor.execute("SELECT balance FROM treasury WHERE id=1").fetchone()[0] < refund_total:
             raise ValueError("국고 잔액이 환불액보다 부족합니다. 이번 감형 전체를 취소했습니다.")
         for fine, reduction, refund in changes:
             new_reduced = fine["reduced"] + reduction

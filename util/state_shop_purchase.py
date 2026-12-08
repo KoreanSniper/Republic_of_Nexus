@@ -142,14 +142,14 @@ class RolePurchaseService:
         return self.cog.purchase_views[row['id']]
 
     def quote_embed(self,row,balance):
-        """대금의 국고 귀속과 역할을 결제 전에 명확히 표시한다."""
+        """결제 금액 소각과 지급 역할을 결제 전에 명확히 표시한다."""
         item=json.loads(row['snapshot'])
         embed=create_embed('🛒 역할 상품 구매 확인',f"**{safe(item['name'])}** · {REGIONS[item['region']-1]}",discord.Color(0xD4AF37))
         for name,value in [('지급 역할',f"<@&{row['role_id']}>"),('최종 결제 금액',f"**{nex(row['price'])}**"),('구매 전 잔액',nex(balance)),('구매 후 잔액',nex(balance-row['price']))]:
             embed.add_field(name=name,value=value,inline=False)
         if item['period_end']:
             embed.add_field(name='한정 상품 판매 종료',value=f"<t:{item['period_end']}:F>\n구매한 역할은 교체 이후에도 유지됩니다.",inline=False)
-        embed.set_footer(text='Nexus | 전액 국고 귀속 · 수수료 없음 · 5분 내 확인')
+        embed.set_footer(text='Nexus | 결제 금액 소각 · 수수료 없음 · 5분 내 확인')
         return embed
 
     async def show_quote(self,interaction,region,category,product):

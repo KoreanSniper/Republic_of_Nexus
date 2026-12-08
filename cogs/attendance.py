@@ -39,7 +39,7 @@ def repair_embed(result, done=False):
     embed = create_embed('✅ 출석 복구 완료' if done else '📅 출석 복구 확인',
                          '복구한 날짜는 연속 출석에 포함되며, 해당 날짜의 보상은 지급하지 않습니다.', discord.Color.gold())
     embed.add_field(name='복구 날짜', value=date_lines(result['days']), inline=False)
-    embed.add_field(name='총비용 · 국고 귀속', value=nex(result['cost']), inline=False)
+    embed.add_field(name='총비용 · 소각', value=nex(result['cost']), inline=False)
     if done:
         embed.add_field(name='현재 연속 출석', value=f"{result['streak']:,}일", inline=False)
     embed.set_footer(text='Nexus | 최근 7일 · 연속 복구 최대 3일 · 확인 유효 시간 5분')

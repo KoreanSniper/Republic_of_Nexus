@@ -7,6 +7,8 @@ from zoneinfo import ZoneInfo
 
 from util.db_utils import add_column, create_table, insert_data, select_one, update_data
 from util.moderation import audit_change, transaction
+from util.public_finance import treasury_retired, public_accounts
+from util.election_residence import migrate_residences,record_residence
 
 KST = ZoneInfo("Asia/Seoul")
 DAY = 86400
@@ -53,6 +55,8 @@ def policy(cursor):
     if not isinstance(stored, dict):
         raise ValueError("경제 정책 설정 형식이 올바르지 않습니다.")
     result = {**DEFAULT_POLICY, **stored}
+    if treasury_retired(cursor):
+        result['funding'] = 'mint'
     validate_amount(result["daily_amount"], allow_zero=True)
     validate_amount(result["initial_balance"], allow_zero=True)
     if type(result["transfer_tax_bps"]) is not int or not 0 <= result["transfer_tax_bps"] <= 10000:
@@ -112,6 +116,7 @@ def migrate_economy(db):
         cursor.execute("CREATE INDEX IF NOT EXISTS economy_transactions_sender ON transactions(sender_id,id)")
         cursor.execute("CREATE INDEX IF NOT EXISTS economy_transactions_receiver ON transactions(receiver_id,id)")
         cursor.execute("INSERT OR IGNORE INTO economy_migrations VALUES (2,?)", (stamp,))
+        migrate_residences(cursor)
 
 
 def active_account(cursor, user_id):
@@ -132,6 +137,10 @@ def account_balance(cursor, account):
             return row["balance"]
     if account.startswith('company:'):
         row = select_one(cursor, 'companies', {'id': int(account.split(':', 1)[1])})
+        if row:
+            return row['balance']
+    if account.startswith('party:'):
+        row = cursor.execute('SELECT balance FROM parties WHERE id=? AND is_active=1',(int(account.split(':',1)[1]),)).fetchone()
         if row:
             return row['balance']
     raise ValueError("존재하지 않는 경제 계좌입니다.")
@@ -156,6 +165,12 @@ def change_balance(cursor, account, delta, stamp):
             changed = cursor.execute("UPDATE companies SET balance=balance+? WHERE id=? AND is_active=1 AND balance<=?", (delta, company_id, MAX_BALANCE - delta)).rowcount
         else:
             changed = cursor.execute("UPDATE companies SET balance=balance-? WHERE id=? AND is_active=1 AND balance>=?", (-delta, company_id, -delta)).rowcount
+    elif account.startswith('party:'):
+        party_id=int(account.split(':',1)[1])
+        if delta>=0:
+            changed=cursor.execute('UPDATE parties SET balance=balance+? WHERE id=? AND is_active=1 AND balance<=?',(delta,party_id,MAX_BALANCE-delta)).rowcount
+        else:
+            changed=cursor.execute('UPDATE parties SET balance=balance-? WHERE id=? AND is_active=1 AND balance>=?',(-delta,party_id,-delta)).rowcount
     else:
         raise ValueError("잘못된 계좌 종류입니다.")
     if changed != 1:
@@ -169,6 +184,9 @@ def move_money(cursor, source, destination, amount, kind, request_key, stamp, no
     validate_amount(amount)
     if source == destination or source == "sink" or destination == "mint":
         raise ValueError("잘못된 자금 이동입니다.")
+    source, destination = public_accounts(cursor,source,destination)
+    if source == 'mint' and destination == 'sink':
+        raise ValueError('국고 기능은 폐지되었습니다. 공공 지급·징수만 사용할 수 있습니다.')
     if source != "mint":
         change_balance(cursor, source, -amount, stamp)
     if destination != "sink":
@@ -222,6 +240,7 @@ def open_account(db, user_id, department, request_key, stamp):
                 citizen_id = cursor.execute("SELECT COALESCE(MAX(citizen_id),0)+1 FROM citizens").fetchone()[0]
                 insert_data(cursor, "citizens", {"user_id": user_id, "citizen_id": citizen_id, "balance": 0,
                             "department": department, "joined_at": stamp, "last_allowance": 0, "is_active": 1})
+                record_residence(cursor,user_id,department,stamp,'citizenship_registration')
                 initial = policy(cursor)["initial_balance"]
                 move_money(cursor, "mint", f"user:{user_id}", initial, "initial_grant", request_key, stamp, "계좌 최초 개설 지급")
             if not cursor.execute("SELECT 1 FROM economy_account_periods WHERE user_id=? AND ends_at IS NULL", (user_id,)).fetchone():
@@ -317,7 +336,7 @@ def pay_allowance_dues(cursor, until, processed_at):
         date = date_text(due["due_at"])
         existing = cursor.execute("SELECT 1 FROM allowance_history WHERE user_id=? AND payment_date=?", (due["user_id"], date)).fetchone()
         if not existing:
-            if due["funding"] == "treasury" and account_balance(cursor, "treasury") < due["amount"]:
+            if due["funding"] == "treasury" and not treasury_retired(cursor) and account_balance(cursor, "treasury") < due["amount"]:
                 update_data(cursor, "economy_allowance_dues", {"error": "국고 부족으로 지급 대기"}, {"id": due["id"]})
                 break
             if account_balance(cursor, f"user:{due['user_id']}") > MAX_BALANCE - due["amount"]:

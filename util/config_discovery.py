@@ -57,6 +57,8 @@ def rule_score(item,rule):
         if category not in {re.sub(r'^\d+','',normalized(name)) for name in categories}:
             return 0
     name=normalized(item['name'])
+    if any(normalized(value) in name for value in rule.get('exclude_keywords',[]) if normalized(value)):
+        return 0
     aliases={normalized(value) for value in rule.get('keywords',[]) if normalized(value)}
     if name in aliases:
         return 2
@@ -181,7 +183,7 @@ def load_discovery_settings(snapshot,path):
         if not isinstance(rule,dict) or rule.get('kind') not in ('text','voice','category','role','roles') or not isinstance(rule.get('key'),str) or rule['key'] in keys:
             raise ValueError('자동 설정 규칙의 key·kind·중복을 확인해주세요.')
         keys.add(rule['key'])
-        for field in ('keywords','categories','create_categories'):
+        for field in ('keywords','categories','create_categories','exclude_keywords'):
             if not isinstance(rule.get(field,[]),list) or not all(isinstance(item,str) and item.strip() for item in rule.get(field,[])):
                 raise ValueError('키워드와 카테고리는 비어 있지 않은 문자열 목록이어야 합니다.')
         if rule.get('match','exact') not in ('exact','contains'):

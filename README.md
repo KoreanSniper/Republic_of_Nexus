@@ -1,3 +1,7 @@
+> 선거 5단계 비밀투표 코드를 연결했습니다. 사용자 요청에 따라 5단계 이후의 검사·Studio 확인은 10단계에 일괄 수행하며, 현재 검증 완료로 간주하지 않습니다. [비밀투표 명세](docs/ELECTION_VOTING.md) 참고.
+
+> 2026-12-08: 국고를 폐지하고 공공 수입 소각·지출/환급 신규 발행으로 전환했습니다. 기존 원장은 보존합니다. 선거는 [전체 명세](docs/ELECTIONS.md) 중 1단계 일정·2단계 [정당 운영](docs/PARTIES.md)·3단계 [후보 등록/공약](docs/ELECTION_CANDIDATES.md)·4단계 [자동 일정/권한/공지](docs/ELECTION_RUNTIME.md)까지 구현했습니다. 실제 투표·개표·급여는 아직 준비 중입니다.
+
 # Republic of Nexus
 
 Nexus 공화국의 단일 서버용 Discord 봇과 독립 음성 서비스 봇 ORBIT 프로젝트입니다.
@@ -14,7 +18,9 @@ GUI 없이 콘솔에서 두 봇을 함께 실행하려면 `python Start.py`를 �
 
 `Starter.py` 하나만 빈 폴더에 놓으면 그 아래 `Republic_of_Nexus` 폴더에 내려받습니다. 기존 Git 체크아웃 안에 있으면 해당 저장소를 사용합니다. 토큰과 공개 설정은 실제 프로젝트 폴더에서 준비하세요. Starter 자체는 비밀 파일을 열거나 수정하지 않으며, 시작된 봇은 기존 방식으로 토큰을 불러옵니다.
 
-로컬 수정사항과 업데이트가 충돌하거나 로컬 커밋 때문에 fast-forward가 불가능하면 **봇을 실행하지 않고 중단**합니다. 자동 stash·reset·강제 덮어쓰기는 하지 않습니다. 특히 실행 중 변경된 `config.json`·`config/discovery.json`이 원격 수정과 충돌하면 수동으로 정리해야 합니다. 업데이트 없이 시작하려면 `Start.py`를 사용하세요. 이미 실행 중인 봇을 먼저 종료한 뒤 Starter를 실행하세요.
+공개 설정(`config.json`, `config/*.json`)은 업데이트 전에 검증된 백업을 만들고, 갱신 후 서버에서 바꾼 값은 유지하면서 원격의 새 키와 변경하지 않은 기본값을 병합합니다. 상품·키워드 목록은 고유 ID별로 병합합니다. 실패·중단 후에도 복구 저널로 설정을 복원하며 `.env`·`data/`는 건드리지 않습니다. 상세 정책과 기존 실행기 교체 방법은 [Starter 설정 보존](docs/STARTER_UPDATE.md)을 참고하세요.
+
+다른 코드 수정과의 충돌·스테이징된 변경·브랜치 분기 때문에 갱신할 수 없으면 **봇을 실행하지 않고 중단**합니다. 자동 stash·reset은 하지 않습니다. 업데이트 없이 시작하려면 `Start.py`를 사용하세요. 이미 실행 중인 봇을 먼저 종료한 뒤 Starter를 실행하세요.
 
 ```powershell
 python -m venv .venv
@@ -55,3 +61,11 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_config_discovery.py
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_state_shop_purchase.py
 ```
+
+선거 6단계 개표·결선·임기 코드와 역할 설정은 [ELECTION_RESULTS.md](docs/ELECTION_RESULTS.md)를 참고하세요. 5단계 이후 검사는 사용자 요청대로 10단계에 함께 수행합니다.
+
+선거 7단계 공직자 급여와 오프라인 정산은 [ELECTION_SALARY.md](docs/ELECTION_SALARY.md)를 참고하세요. 검사는 10단계에 수행합니다.
+
+선거 8단계 홍보·광고와 AD 폴더 입력은 [ELECTION_ADVERTISING.md](docs/ELECTION_ADVERTISING.md)를 참고하세요. 검사는 10단계에 수행합니다.
+
+선거 9단계 같은 음성채널 토론과 ORBIT 독립 TTS 연동은 [ELECTION_DEBATE.md](docs/ELECTION_DEBATE.md)를 참고하세요. 검사는 10단계에 수행합니다.

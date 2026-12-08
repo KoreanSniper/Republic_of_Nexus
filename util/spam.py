@@ -134,6 +134,8 @@ def claim_spam(db, message, detection, stamp, delete_only=False):
             "department_id":resolve_department(cursor,message.author.id,[role.id for role in getattr(message.author,"roles",())])})
         for item in detection["evidence"]:
             cursor.execute("UPDATE spam_messages SET consumed=1 WHERE message_id=?", (item["message_id"],))
+            if cursor.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='election_ad_exclusions'").fetchone():
+                cursor.execute('INSERT OR IGNORE INTO election_ad_exclusions(message_id) VALUES (?)',(item['message_id'],))
         cursor.execute("INSERT INTO spam_incidents VALUES (?,?)", (action_id,json.dumps(
             [{"message_id":item["message_id"],"channel_id":item["channel_id"]} for item in detection["evidence"]])))
     return action_id, {"kind":kind,"seconds":seconds,"delete":True,"delete_only":delete_only,

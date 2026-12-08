@@ -122,7 +122,7 @@ def build_news_embed(department_id, payload, corrected=False):
         outcomes = {"warn": "해당 시민에게 경고가 전달되었습니다.",
                     "timeout": "해당 시민에게 일정 기간 서버 활동 제한이 적용되었습니다.",
                     "ban": "해당 시민에 대한 서버 영구 추방(BAN)이 집행되었습니다.",
-                    "fine": "해당 시민에게 벌금이 부과되었습니다. 징수된 Nex는 국고에 귀속되며 부족분은 미납으로 기록됩니다."}
+                    "fine": "해당 시민에게 벌금이 부과되었습니다. 징수된 Nex는 소각되며 부족분은 미납으로 기록됩니다."}
         title = f"{region} 시민, {headings[payload['kind']]}"
         process = "관리자에 의해" if payload["source"] == "manual" else "서버의 자동 관리 정책에 따라"
         content = f"{region} 지역에서 서버 규정에 따른 관리 조치가 이루어졌습니다.\n\n{process} {outcomes[payload['kind']]}"

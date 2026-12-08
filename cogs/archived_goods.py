@@ -54,7 +54,18 @@ class ArchivedGoods(commands.Cog):
         rows=db.execute('SELECT id,kind,created_at FROM mailbox_messages WHERE recipient_id=? ORDER BY id DESC LIMIT 10',(interaction.user.id,)).fetchall()
         lines=[f"우편 #{r['id']} · <t:{r['created_at']}:f> · {'기존 상점 양도 기록' if r['kind']=='shop_offer' else '보관 우편'}" for r in rows]
         embed=create_embed('📬 우편함',('\n'.join(lines) or '보관된 우편이 없습니다.')+'\n\n시민 상점은 보관 상태로 전환되어 기존 상점 양도는 실행하지 않습니다.')
-        await interaction.response.send_message(embed=embed,ephemeral=True)
+        parties=self.bot.get_cog('Parties')
+        elections=self.bot.get_cog('ElectionCandidates')
+        if elections:
+            from cogs.election_candidates import ElectionInbox
+            embed.add_field(name='정당·후보 동의 요청',value='아래 목록에서 창당·초대·대표 양도·해산 투표·후보 등록 동의를 확인하세요.',inline=False)
+            await interaction.response.send_message(embed=embed,view=ElectionInbox(elections,interaction.user.id),ephemeral=True)
+        elif parties:
+            from cogs.parties import PartyMailbox
+            embed.add_field(name='정당 동의 요청',value='아래 목록에서 공동 창당·초대·대표 양도·해산 투표를 확인하세요.',inline=False)
+            await interaction.response.send_message(embed=embed,view=PartyMailbox(parties,interaction.user.id),ephemeral=True)
+        else:
+            await interaction.response.send_message(embed=embed,ephemeral=True)
 
 
 async def setup(bot):

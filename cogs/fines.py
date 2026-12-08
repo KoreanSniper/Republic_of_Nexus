@@ -142,7 +142,7 @@ class Fines(commands.Cog):
         if created:
             embed = discord.Embed(title="벌금 감형 통지서", color=0x2ECC71,
                                   description=f"대상: <@{target.id}>\n감형: {nex(result['reduced'])}\n"
-                                  f"국고 환불: {nex(result['refunded'])}\n미납액부터 감형하고 초과 납부금만 환불했습니다.")
+                                  f"신규 발행 환불: {nex(result['refunded'])}\n미납액부터 감형하고 초과 납부금만 환불했습니다.")
             embed.add_field(name="집행자", value=f"<@{interaction.user.id}>")
             embed.timestamp = discord.utils.utcnow()
             await self.notify(interaction, target, embed, result["action_ids"], initial=False)

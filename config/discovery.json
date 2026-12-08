@@ -1007,6 +1007,300 @@
       "exclusive_group": "STATE_SHOP",
       "create_name": "국영지역상점",
       "match": "contains"
+    },
+    {
+      "key": "ELECTION_BALLOT_CHANNEL_ID",
+      "kind": "text",
+      "keywords": [
+        "투표함",
+        "선거투표"
+      ],
+      "match": "contains",
+      "create_name": "투표함",
+      "create_categories": [
+        "중앙행정청"
+      ]
+    },
+    {
+      "key": "ELECTION_CAMPAIGN_CHANNEL_ID",
+      "kind": "text",
+      "keywords": [
+        "선거홍보",
+        "선거운동",
+        "선거광고채팅"
+      ],
+      "match": "contains",
+      "create_name": "선거홍보",
+      "create_categories": [
+        "중앙행정청"
+      ]
+    },
+    {
+      "key": "ELECTION_ADVERTISING_CATEGORY_ID",
+      "kind": "category",
+      "keywords": [
+        "선거광고"
+      ],
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_DEBATE_VOICE_CHANNEL_ID",
+      "kind": "voice",
+      "keywords": [
+        "토론회",
+        "선거토론"
+      ],
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_PARTY_CANDIDATES_CHANNEL_ID",
+      "kind": "text",
+      "keywords": [
+        "정당목록",
+        "후보자목록",
+        "정당"
+      ],
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_LOG_CHANNEL_ID",
+      "kind": "text",
+      "keywords": [
+        "선거로그",
+        "선거기록"
+      ],
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_PRESIDENT_ROLE_ID",
+      "kind": "role",
+      "keywords": [
+        "대통령",
+        "president"
+      ],
+      "exclude_keywords": [
+        "부통령",
+        "vicepresident",
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_VICE_PRESIDENT_ROLE_ID",
+      "kind": "role",
+      "keywords": [
+        "부통령",
+        "vicepresident"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_SPEAKER_ROLE_ID",
+      "kind": "role",
+      "keywords": [
+        "국회의장",
+        "speaker"
+      ],
+      "exclude_keywords": [
+        "부의장",
+        "deputyspeaker",
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_DEPUTY_SPEAKER_ROLE_ID",
+      "kind": "role",
+      "keywords": [
+        "국회부의장",
+        "deputyspeaker",
+        "부의장"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_GOVERNOR_ROLE_1_ID",
+      "kind": "role",
+      "keywords": [
+        "Nexus도지사",
+        "도지사Nexus",
+        "Nexusgovernor",
+        "governorNexus",
+        "01도지사"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_GOVERNOR_ROLE_2_ID",
+      "kind": "role",
+      "keywords": [
+        "Arden도지사",
+        "도지사Arden",
+        "Ardengovernor",
+        "governorArden",
+        "02도지사"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_GOVERNOR_ROLE_3_ID",
+      "kind": "role",
+      "keywords": [
+        "Velois도지사",
+        "도지사Velois",
+        "Veloisgovernor",
+        "governorVelois",
+        "03도지사"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_GOVERNOR_ROLE_4_ID",
+      "kind": "role",
+      "keywords": [
+        "Lumière도지사",
+        "도지사Lumière",
+        "Lumièregovernor",
+        "governorLumière",
+        "04도지사"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_GOVERNOR_ROLE_5_ID",
+      "kind": "role",
+      "keywords": [
+        "Monterre도지사",
+        "도지사Monterre",
+        "Monterregovernor",
+        "governorMonterre",
+        "05도지사"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_GOVERNOR_ROLE_6_ID",
+      "kind": "role",
+      "keywords": [
+        "Serein도지사",
+        "도지사Serein",
+        "Sereingovernor",
+        "governorSerein",
+        "06도지사"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_GOVERNOR_ROLE_7_ID",
+      "kind": "role",
+      "keywords": [
+        "Valen도지사",
+        "도지사Valen",
+        "Valengovernor",
+        "governorValen",
+        "07도지사"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_GOVERNOR_ROLE_8_ID",
+      "kind": "role",
+      "keywords": [
+        "Norvel도지사",
+        "도지사Norvel",
+        "Norvelgovernor",
+        "governorNorvel",
+        "08도지사"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_GOVERNOR_ROLE_9_ID",
+      "kind": "role",
+      "keywords": [
+        "Ester도지사",
+        "도지사Ester",
+        "Estergovernor",
+        "governorEster",
+        "09도지사"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
+    },
+    {
+      "key": "ELECTION_GOVERNOR_ROLE_10_ID",
+      "kind": "role",
+      "keywords": [
+        "Solea도지사",
+        "도지사Solea",
+        "Soleagovernor",
+        "governorSolea",
+        "10도지사"
+      ],
+      "exclude_keywords": [
+        "국왕",
+        "왕실"
+      ],
+      "exclusive_group": "ELECTION_OFFICES",
+      "match": "contains"
     }
   ]
 }

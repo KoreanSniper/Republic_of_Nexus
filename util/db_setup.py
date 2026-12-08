@@ -533,7 +533,7 @@ cursor.execute("""
 # 동일 선거에 중복 출마 방지
 cursor.execute("""
     CREATE UNIQUE INDEX IF NOT EXISTS unique_candidate
-    ON candidates(election_id, user_id)
+    ON candidates(election_id, user_id) WHERE is_active=1
 """)
 
 # 동일 선거에서 후보자 번호 중복 방지
