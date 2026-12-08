@@ -61,9 +61,11 @@ def adapt_rule(document, key, item):
     if rule['kind'] == 'roles' and item['kind'] != 'role':
         raise ValueError('역할 ID 목록 설정은 채널 규칙으로 바꿀 수 없습니다.')
     rule['kind'] = 'roles' if rule['kind'] == 'roles' else item['kind']
+    if 'allowed_kinds' in rule and item['kind'] not in rule['allowed_kinds']:
+        rule.pop('allowed_kinds')
     rule['keywords'] = list(dict.fromkeys(rule.get('keywords', []) + [item['name']])) if rule['kind'] == 'roles' else [item['name']]
     rule['match'] = 'contains'
-    if item['kind'] in ('text', 'voice'):
+    if item['kind'] in ('text', 'voice', 'stage_voice'):
         rule['create_name'] = item['name']
         for field in ('categories', 'create_categories'):
             if field in rule:
@@ -82,11 +84,11 @@ async def adapt_server(guild, item, rule):
         raise ValueError('예상 이름이 없어 서버를 수정할 수 없습니다.')
     parent = None
     category_names = rule.get('categories', [])
-    if wanted in ('text', 'voice'):
+    if wanted in ('text', 'voice', 'stage_voice'):
         category_names = category_names or rule.get('create_categories', [])
         if category_names:
             aliases = {normalized(value).lstrip('0123456789') for value in category_names}
-            parents = [category for category in guild.categories if normalized(category.name).lstrip('0123456789') in aliases]
+            parents = [category for category in guild.categories if any(alias in normalized(category.name).lstrip('0123456789') for alias in aliases)]
             if len(parents) != 1:
                 raise ValueError('예상 부모 카테고리를 하나로 정할 수 없어 서버 수정을 보류했습니다.')
             parent = parents[0]
@@ -96,15 +98,15 @@ async def adapt_server(guild, item, rule):
     if target is None:
         raise ValueError('서버에서 대상을 찾을 수 없습니다.')
     reason = 'Nexus 설정 확인 알림의 ❎ 반응 적용'
-    if wanted == item['kind']:
+    if item['kind'] in rule.get('allowed_kinds',[wanted]):
         kwargs = dict(name=name, reason=reason)
-        if wanted in ('text', 'voice') and parent and item.get('category_id') != parent.id:
+        if wanted in ('text', 'voice', 'stage_voice') and parent and item.get('category_id') != parent.id:
             kwargs.update(category=parent, sync_permissions=True)
         await target.edit(**kwargs)
         return target.id
     # Discord는 텍스트↔음성 변환을 지원하지 않으므로 원본과 기록을 남긴다.
-    if wanted in ('text', 'voice'):
-        factory = guild.create_text_channel if wanted == 'text' else guild.create_voice_channel
+    if wanted in ('text', 'voice', 'stage_voice'):
+        factory = guild.create_text_channel if wanted == 'text' else guild.create_stage_channel if wanted == 'stage_voice' else guild.create_voice_channel
         kwargs = dict(reason=reason)
         if parent:
             kwargs.update(category=parent, overwrites=dict(parent.overwrites))

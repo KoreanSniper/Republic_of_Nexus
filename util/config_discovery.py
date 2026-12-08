@@ -49,7 +49,7 @@ def snapshot_guild(guild):
 def rule_score(item,rule):
     """지역·종류를 제한한 뒤 이름에 키워드가 포함되면 일치로 평가한다."""
     kind='role' if rule['kind']=='roles' else rule['kind']
-    if item['kind']!=kind or item.get('managed') or item.get('default'):
+    if item['kind'] not in rule.get('allowed_kinds',[kind]) or item.get('managed') or item.get('default'):
         return 0
     categories=rule.get('categories',[])
     if categories:
@@ -98,7 +98,7 @@ def plan_discovery(snapshot,config,rules):
                 wanted='role' if kind=='roles' else kind
                 if item is None:
                     issues.append(dict(key=key,status='missing_id',value=raw,message='지정 서버에 없는 ID 또는 잘못된 ID 형식입니다. 기존 값은 유지합니다.'))
-                elif wanted!='channel' and item['kind']!=wanted:
+                elif wanted!='channel' and item['kind'] not in (rule.get('allowed_kinds',[wanted]) if rule else [wanted]):
                     issues.append(dict(key=key,status='wrong_type',value=raw,actual=item['name'],message=f'대상 종류가 다릅니다: 기대 {wanted}, 실제 {item["kind"]}.'))
                 elif rule and not rule_score(item,rule):
                     issues.append(dict(key=key,status='name_mismatch',value=raw,actual=item['name'],message='현재 이름·지역 카테고리가 설정된 키워드 규칙과 다릅니다. 기존 값은 유지합니다.'))
@@ -180,9 +180,11 @@ def load_discovery_settings(snapshot,path):
         raise ValueError('자동 설정 규칙의 rules 목록을 확인해주세요.')
     keys=set()
     for rule in rules:
-        if not isinstance(rule,dict) or rule.get('kind') not in ('text','voice','category','role','roles') or not isinstance(rule.get('key'),str) or rule['key'] in keys:
+        if not isinstance(rule,dict) or rule.get('kind') not in ('text','voice','stage_voice','category','role','roles') or not isinstance(rule.get('key'),str) or rule['key'] in keys:
             raise ValueError('자동 설정 규칙의 key·kind·중복을 확인해주세요.')
         keys.add(rule['key'])
+        if 'allowed_kinds' in rule and (not isinstance(rule['allowed_kinds'],list) or not rule['allowed_kinds'] or any(kind not in ('voice','stage_voice') for kind in rule['allowed_kinds']) or rule['kind'] not in rule['allowed_kinds']):
+            raise ValueError('허용 채널 종류는 음성·스테이지이며 기본 종류를 포함해야 합니다.')
         for field in ('keywords','categories','create_categories','exclude_keywords'):
             if not isinstance(rule.get(field,[]),list) or not all(isinstance(item,str) and item.strip() for item in rule.get(field,[])):
                 raise ValueError('키워드와 카테고리는 비어 있지 않은 문자열 목록이어야 합니다.')
@@ -273,7 +275,7 @@ async def create_missing_channels(guild,snapshot,config,rules,created):
     categories={category.id:category for category in guild.categories}
     for key in sorted(pending):
         rule=by_key[key]
-        if rule['kind'] not in ('text','voice') or not rule.get('create_name'):
+        if not rule.get('auto_create',True) or rule['kind'] not in ('text','voice') or not rule.get('create_name'):
             continue
         if created.get(key,{}).get('unknown'):
             issues.append(dict(key=key,status='create_outcome_unknown',message='이전 생성 요청의 성공 여부가 불확실하여 중복 생성하지 않습니다. 서버 채널 또는 보고서를 확인해주세요.'))

@@ -177,6 +177,33 @@ class ReviewTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(next(iter(self.cog.records.values()))['status'], 'interrupted')
         self.target.edit.assert_not_awaited()
 
+    async def test_parent_keyword_is_contained_in_category_name(self):
+        """카테고리 이름이 키워드를 포함하면 서버 동기화에 사용한다."""
+        parent=NS(id=22,name='🏛️ㅣ중앙행정청 본관',channels=[])
+        self.guild.categories=[parent]
+        item=dict(id=11,name='투표',kind='text',category_id=None)
+        await adapt_server(self.guild,item,dict(self.rule,create_categories=['중앙행정청']))
+        self.assertEqual(self.target.edit.await_args.kwargs['category'],parent)
+
+    async def test_stage_debate_is_compatible_without_recreation(self):
+        """토론회 스테이지를 음성채널로 새로 만들지 않는다."""
+        item=dict(id=11,name='토론회',kind='stage_voice',category_id=None)
+        result=await adapt_server(self.guild,item,dict(self.rule,kind='voice',allowed_kinds=['voice','stage_voice']))
+        self.assertEqual(result,11)
+        self.guild.create_text_channel.assert_not_awaited()
+
+    async def test_election_discovery_rules_match_reported_names(self):
+        """실제 로그의 채널 이름을 허용하고 홍보 채널 자동 생성은 끈다."""
+        from util.config_discovery import rule_score,plan_discovery
+        document=json.loads((Path(__file__).resolve().parents[1]/'config/discovery.json').read_text(encoding='utf-8'))
+        rules={rule['key']:rule for rule in document['rules']}
+        for key,name,kind in [('ELECTION_BALLOT_CHANNEL_ID','🗳️ㅣ투표','text'),('ELECTION_ADVERTISING_CATEGORY_ID','광고','category'),('ELECTION_DEBATE_VOICE_CHANNEL_ID','🎙️ㅣ토론회','stage_voice')]:
+            item=dict(id=11,name=name,kind=kind)
+            self.assertGreater(rule_score(item,rules[key]),0)
+            changes,issues=plan_discovery(dict(channels={11:item},roles={}),{key:'11'},[rules[key]])
+            self.assertFalse(issues)
+        self.assertNotIn('create_name',rules['ELECTION_CAMPAIGN_CHANNEL_ID'])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -154,7 +154,7 @@ class ConfigReview(commands.Cog):
                 record.update(status='done', result=result)
         except Exception as error:
             record.update(status='failed', result=f'적용 중단: {str(error)[:500]}\n권한·대상을 확인하세요. 중복 실행 방지를 위해 자동 재시도하지 않습니다.')
-            LOGGER.warning('설정 동기화 중단: %s · %s', record['key'], type(error).__name__)
+            LOGGER.warning('설정 동기화 중단: %s · %s · %s', record['key'], type(error).__name__, str(error)[:500])
         self.save()
         await self.update_message(guild, record)
 

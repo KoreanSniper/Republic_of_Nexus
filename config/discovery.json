@@ -1013,7 +1013,9 @@
       "kind": "text",
       "keywords": [
         "투표함",
-        "선거투표"
+        "선거투표",
+        "투표",
+        "투표소"
       ],
       "match": "contains",
       "create_name": "투표함",
@@ -1030,16 +1032,14 @@
         "선거광고채팅"
       ],
       "match": "contains",
-      "create_name": "선거홍보",
-      "create_categories": [
-        "중앙행정청"
-      ]
+      "auto_create": false
     },
     {
       "key": "ELECTION_ADVERTISING_CATEGORY_ID",
       "kind": "category",
       "keywords": [
-        "선거광고"
+        "선거광고",
+        "광고"
       ],
       "match": "contains"
     },
@@ -1050,7 +1050,11 @@
         "토론회",
         "선거토론"
       ],
-      "match": "contains"
+      "match": "contains",
+      "allowed_kinds": [
+        "voice",
+        "stage_voice"
+      ]
     },
     {
       "key": "ELECTION_PARTY_CANDIDATES_CHANNEL_ID",

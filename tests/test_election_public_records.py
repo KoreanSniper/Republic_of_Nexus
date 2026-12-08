@@ -98,6 +98,8 @@ class PublicRecordDeliveryTests(unittest.IsolatedAsyncioTestCase):
         self.base.runtime.report=MagicMock()
         self.bot.public_config={'ELECTION_PARTY_CANDIDATES_CHANNEL_ID':'501','ELECTION_LOG_CHANNEL_ID':'502'}
         self.bot.user=SimpleNamespace(id=888)
+        self.bot.target_guild=discord.Object(id=self.guild.id)
+        self.bot.get_guild=lambda ident:self.guild if ident==self.guild.id else None
         self.guild.default_role=SimpleNamespace(id=0)
         self.messages={501:[],502:[]}
         self.history_calls=0

@@ -158,8 +158,9 @@ class ElectionDebate(commands.Cog):
     def voice(self):
         """사용자가 지정한 동일 토론 음성채널만 선택한다."""
         value=getattr(self.bot,'public_config',{}).get('ELECTION_DEBATE_VOICE_CHANNEL_ID') or self.config()['debate']['voice_channel_id']
-        channel=self.bot.target_guild.get_channel(int(value)) if value and str(value).isdigit() else None
-        if not isinstance(channel,discord.VoiceChannel):
+        guild=self.bot.get_guild(self.bot.target_guild.id)
+        channel=guild.get_channel(int(value)) if guild and value and str(value).isdigit() else None
+        if not isinstance(channel,(discord.VoiceChannel,discord.StageChannel)):
             raise ValueError('공식 토론회 음성채널 ID를 확인하세요.')
         return channel
 

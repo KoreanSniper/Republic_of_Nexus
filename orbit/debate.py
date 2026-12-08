@@ -69,9 +69,15 @@ class DebateService:
         try:
             guild=self.bot.get_guild(job['guild_id'])
             channel=guild.get_channel(job['voice_id'])
-            if not isinstance(channel,discord.VoiceChannel) or not any(not m.bot for m in channel.members):
+            if not isinstance(channel,(discord.VoiceChannel,discord.StageChannel)) or not any(not m.bot for m in channel.members):
                 raise ValueError('토론 음성채널에 청취자가 있어야 합니다.')
             self.session=await self.bot.engine.connect(channel)
+            if isinstance(channel,discord.StageChannel):
+                state=channel.guild.me.voice
+                if state and state.suppress:
+                    if not channel.permissions_for(channel.guild.me).mute_members:
+                        raise ValueError('ORBIT을 스테이지 발언자로 승인한 후 다시 요청하세요.')
+                    await channel.guild.me.edit(suppress=False)
             track=await self.bot.media.speech(job['text'],self.bot.store.tts_settings(job['user_id']))
             remaining=job['ends_at']-time.time()
             current=self.bridge.job(job['id'])

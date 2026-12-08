@@ -41,7 +41,9 @@ class ElectionPublicRecords(commands.Cog):
             return None
         if not str(value).isascii() or not str(value).isdigit() or int(value)<=0:
             raise ValueError(f'{key}에는 실제 채널 ID를 입력하세요.')
-        guild=self.bot.target_guild
+        guild=self.bot.get_guild(self.bot.target_guild.id)
+        if guild is None:
+            return None
         channel=guild.get_channel(int(value)) or await guild.fetch_channel(int(value))
         if not isinstance(channel,discord.TextChannel) or channel.guild.id!=guild.id:
             raise ValueError(f'{key}는 지정 서버 텍스트 채널이어야 합니다.')
@@ -64,7 +66,9 @@ class ElectionPublicRecords(commands.Cog):
 
     async def recover(self,row,marker):
         """응답이 유실된 전송은 원래 채널의 제한된 시간 구간에서 먼저 확인한다."""
-        guild=self.bot.target_guild
+        guild=self.bot.get_guild(self.bot.target_guild.id)
+        if guild is None:
+            raise ValueError('지정 서버 연결을 기다리고 있습니다.')
         channel=guild.get_channel(row['channel_id']) or await guild.fetch_channel(row['channel_id'])
         if not isinstance(channel,discord.TextChannel) or channel.guild.id!=guild.id:
             raise ValueError('원래 전송 채널을 확인하기 전에는 재전송하지 않습니다.')
@@ -97,7 +101,8 @@ class ElectionPublicRecords(commands.Cog):
                             with transaction(self.db) as cursor:
                                 cursor.execute("UPDATE election_directory_panels SET message_id=?,fingerprint=?,status='ready' WHERE id=?",(message_id,row['attempt_hash'],row['id']))
                 if message_id and stored_channel!=channel.id:
-                    old_channel=self.bot.target_guild.get_channel(stored_channel)
+                    guild=self.bot.get_guild(self.bot.target_guild.id)
+                    old_channel=guild.get_channel(stored_channel) if guild else None
                     if old_channel is not None:
                         try:
                             await old_channel.get_partial_message(message_id).edit(embed=discord.Embed(
