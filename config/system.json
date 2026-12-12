@@ -1,0 +1,5 @@
+{
+  "backup_interval_seconds": 86400,
+  "backup_keep": 14,
+  "scheduler_poll_seconds": 10
+}

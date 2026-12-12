@@ -218,7 +218,7 @@ class Prison(commands.Cog):
         role = self.configured_role(interaction.guild)
         stamp = int(time.time())
         if seconds > 2**63 - 1 - stamp:
-            raise ValueError("DB에 저장할 수 있는 형기 범위를 초과했습니다.")
+            raise ValueError("설정할 수 있는 형기 범위를 초과했습니다.")
         await interaction.response.defer(ephemeral=True, thinking=True)
         async with self.lock:
             state = select_one(db.cursor(), "prison_states", {"user_id": user.id})
@@ -332,7 +332,7 @@ class Prison(commands.Cog):
                 with transaction(db) as cursor:
                     update_data(cursor, "punishments", {"expires_at": sentence["ends_at"]}, {"id": action["punishment_id"]})
         with transaction(db) as cursor:
-            update_data(cursor, "prison_states", {"next_run": now + 60 if sentences else 2**63 - 1, "error": None,
+            update_data(cursor, "prison_states", {"next_run": min([now + 60] + [int(r["ends_at"]) for r in sentences if r["ends_at"] is not None]) if sentences else 2**63 - 1, "error": None,
                         "role_owned": state["role_owned"] if sentences else 0}, {"user_id": user_id})
 
     async def reduce(self, interaction, user, kind, count):
@@ -474,12 +474,14 @@ class Prison(commands.Cog):
         try:
             async with self.lock:
                 result = shorten_sentence(db, interaction.id, interaction.user.id, interaction.guild_id, int(time.time()))
-                try:
-                    await self.apply_user(interaction.guild, interaction.user.id)
-                except Exception as error:
-                    self.remember_error(interaction.user.id, error)
-                    await interaction.followup.send('형기 단축은 기록했습니다. 감옥 역할 정산은 실패하여 자동 재시도합니다.', ephemeral=True)
-                    return
+                if result['ends_at'] <= int(time.time()):
+                    try:
+                        await self.apply_user(interaction.guild, interaction.user.id)
+                    except Exception as error:
+                        self.remember_error(interaction.user.id, error)
+                        LOGGER.exception('감옥 석방 역할 정산 실패')
+                        await interaction.followup.send('형기 단축은 기록했습니다. 감옥 역할 정산은 실패하여 자동 재시도합니다.', ephemeral=True)
+                        return
             text = '형기가 끝나 석방되었습니다.' if result['ends_at'] <= int(time.time()) else f"석방 예정: <t:{result['ends_at']}:R>"
             embed = discord.Embed(title='⏳ 형기 단축', description=f"본인의 형기가 **{result['reduced']}초** 줄었습니다.\n{text}", color=0x2ECC71)
             await interaction.followup.send(embed=embed, ephemeral=True)
@@ -584,7 +586,7 @@ class Prison(commands.Cog):
                     if detail[:500] != row['error']:
                         LOGGER.warning('탈옥 국가 뉴스 게시 보류: %s',detail)
 
-    @tasks.loop(seconds=30)
+    @tasks.loop(seconds=5)
     async def worker(self):
         """재시작 후 안내 패널과 형기를 복구하며 만기 감옥 역할을 제거한다."""
         guild = self.bot.get_guild(self.bot.target_guild.id)

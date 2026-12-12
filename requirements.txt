@@ -4,3 +4,4 @@ tzdata
 matplotlib>=3.9,<4
 Pillow>=10,<13
 emoji>=2.14,<3
+fonttools>=4,<5

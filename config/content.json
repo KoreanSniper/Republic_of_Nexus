@@ -1,0 +1,531 @@
+{
+  "rarities": [
+    "일반",
+    "희귀",
+    "영웅",
+    "전설"
+  ],
+  "weekly_count_per_region": 3,
+  "quest_deadline_days": 7,
+  "event_batch": 100,
+  "remote_view_price": {
+    "$nex": "content.remote_view_price"
+  },
+  "virtual_shop_products": [],
+  "items": [
+    {
+      "id": "postal-letter",
+      "name": "배송용 편지",
+      "description": "지역 퀘스트 전용 편지. 판매·양도할 수 없습니다.",
+      "type": "quest",
+      "rarity": "일반",
+      "image": null,
+      "conditions": "배송 퀘스트 수락",
+      "stackable": true,
+      "tradable": false
+    },
+    {
+      "id": "post-office",
+      "name": "우체국",
+      "description": "지역 간 편지 배송을 완료한 시민의 가상 칭호입니다.",
+      "type": "title",
+      "rarity": "희귀",
+      "image": null,
+      "conditions": "우체국의 부탁 완료",
+      "stackable": false,
+      "tradable": false
+    }
+  ],
+  "achievements": [
+    {
+      "id": "first-step",
+      "name": "첫걸음",
+      "description": "시민권 최초 취득",
+      "category": "시민권 및 생활",
+      "metric": "citizenship",
+      "target": 1,
+      "rarity": "일반",
+      "hidden": false,
+      "reward": {}
+    },
+    {
+      "id": "first-trip",
+      "name": "여행의 시작",
+      "description": "다른 지역으로 최초 이동",
+      "category": "지역 이동 및 여행",
+      "metric": "travel",
+      "target": 1,
+      "rarity": "일반",
+      "hidden": false,
+      "reward": {}
+    },
+    {
+      "id": "all-regions",
+      "name": "전국일주",
+      "description": "10개 행정구역 방문 기록 남기기",
+      "category": "지역 이동 및 여행",
+      "metric": "regions",
+      "target": 10,
+      "rarity": "희귀",
+      "hidden": false,
+      "reward": {}
+    },
+    {
+      "id": "first-salary",
+      "name": "첫 일당",
+      "description": "일하기 보상 최초 획득",
+      "category": "일하기",
+      "metric": "salary",
+      "target": 1,
+      "rarity": "일반",
+      "hidden": false,
+      "reward": {}
+    },
+    {
+      "id": "shareholder",
+      "name": "주주",
+      "description": "최초 주식 매수",
+      "category": "주식 투자",
+      "metric": "stock.buy",
+      "target": 1,
+      "rarity": "일반",
+      "hidden": false,
+      "reward": {}
+    },
+    {
+      "id": "democracy",
+      "name": "민주주의의 시작",
+      "description": "대통령 선거 최초 투표",
+      "category": "대통령 선거",
+      "metric": "vote",
+      "target": 1,
+      "rarity": "일반",
+      "hidden": false,
+      "reward": {}
+    },
+    {
+      "id": "revolution",
+      "name": "레볼루숑",
+      "description": "가상 혁명 이벤트 최초 참여",
+      "category": "가상 혁명",
+      "metric": "revolution",
+      "target": 1,
+      "rarity": "일반",
+      "hidden": false,
+      "reward": {}
+    },
+    {
+      "id": "post-office",
+      "name": "우체국",
+      "description": "지역 간 편지 배송 완료",
+      "category": "퀘스트",
+      "metric": "delivery",
+      "target": 1,
+      "rarity": "희귀",
+      "hidden": false,
+      "reward": {}
+    },
+    {
+      "id": "collector",
+      "name": "수집가",
+      "description": "서로 다른 수집품 목표 개수 획득",
+      "category": "상점 및 수집",
+      "metric": "collection",
+      "target": null,
+      "rarity": "희귀",
+      "hidden": false,
+      "reward": {}
+    },
+    {
+      "id": "attendance",
+      "name": "성실한 시민",
+      "description": "출석 목표 횟수 달성",
+      "category": "출석 및 활동",
+      "metric": "attendance",
+      "target": null,
+      "rarity": "일반",
+      "hidden": false,
+      "reward": {}
+    }
+  ],
+  "quests": [
+    {
+      "id": "postal-request",
+      "name": "우체국의 부탁",
+      "client": "Nexus 중앙우체국",
+      "description": "Nexus에서 Arden까지 이 편지를 옮겨주시오.",
+      "region": 1,
+      "kind": "delivery",
+      "target": 1,
+      "destination": 2,
+      "parcel": "postal-letter",
+      "difficulty": "희귀",
+      "conditions": {},
+      "reward": {
+        "items": {
+          "post-office": 1
+        }
+      }
+    },
+    {
+      "id": "velois-investment",
+      "name": "Velois 투자 입문",
+      "client": "Velois 투자 안내소",
+      "description": "주식시장에서 원하는 종목을 실제로 한 번 매수해보세요. 투자 결과는 보장되지 않습니다.",
+      "region": 3,
+      "kind": "stock.buy",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "serein-return",
+      "name": "Serein 여행 수첩",
+      "client": "Serein 관광 안내소",
+      "description": "다른 지역을 방문한 뒤 기존 교통수단으로 Serein에 돌아와주세요.",
+      "region": 6,
+      "kind": "travel",
+      "destination": 6,
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "ester-route",
+      "name": "Ester 교류 노선 답사",
+      "client": "Ester 물류 안내소",
+      "description": "수락 이후 Nexus와 Solea에 각각 도착해 교류 노선을 답사해주세요. 같은 지역을 반복 방문해도 한 번만 셉니다.",
+      "region": 9,
+      "kind": "tour",
+      "destinations": [
+        1,
+        10
+      ],
+      "target": 2,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "solea-shopping",
+      "name": "Solea 상점 체험",
+      "client": "Solea 상점 안내소",
+      "description": "Solea 국영 지역상점에서 실제 판매 상품을 한 번 구매해주세요. 원하는 경우에만 참여하세요.",
+      "region": 10,
+      "kind": "shop",
+      "target": 1,
+      "match": {
+        "region": 10
+      },
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-1-attendance",
+      "name": "이번 주의 출석 기록",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 출석체크를 한 번 완료해주세요.",
+      "region": 1,
+      "kind": "attendance",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-1-travel",
+      "name": "이웃 지역 방문",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 다른 지역으로 이동을 한 번 완료해주세요.",
+      "region": 1,
+      "kind": "travel",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-2-attendance",
+      "name": "이번 주의 출석 기록",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 출석체크를 한 번 완료해주세요.",
+      "region": 2,
+      "kind": "attendance",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-2-travel",
+      "name": "이웃 지역 방문",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 다른 지역으로 이동을 한 번 완료해주세요.",
+      "region": 2,
+      "kind": "travel",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-3-attendance",
+      "name": "이번 주의 출석 기록",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 출석체크를 한 번 완료해주세요.",
+      "region": 3,
+      "kind": "attendance",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-3-travel",
+      "name": "이웃 지역 방문",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 다른 지역으로 이동을 한 번 완료해주세요.",
+      "region": 3,
+      "kind": "travel",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-4-attendance",
+      "name": "이번 주의 출석 기록",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 출석체크를 한 번 완료해주세요.",
+      "region": 4,
+      "kind": "attendance",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-4-travel",
+      "name": "이웃 지역 방문",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 다른 지역으로 이동을 한 번 완료해주세요.",
+      "region": 4,
+      "kind": "travel",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-5-attendance",
+      "name": "이번 주의 출석 기록",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 출석체크를 한 번 완료해주세요.",
+      "region": 5,
+      "kind": "attendance",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-5-travel",
+      "name": "이웃 지역 방문",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 다른 지역으로 이동을 한 번 완료해주세요.",
+      "region": 5,
+      "kind": "travel",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-6-attendance",
+      "name": "이번 주의 출석 기록",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 출석체크를 한 번 완료해주세요.",
+      "region": 6,
+      "kind": "attendance",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-6-travel",
+      "name": "이웃 지역 방문",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 다른 지역으로 이동을 한 번 완료해주세요.",
+      "region": 6,
+      "kind": "travel",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-7-attendance",
+      "name": "이번 주의 출석 기록",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 출석체크를 한 번 완료해주세요.",
+      "region": 7,
+      "kind": "attendance",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-7-travel",
+      "name": "이웃 지역 방문",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 다른 지역으로 이동을 한 번 완료해주세요.",
+      "region": 7,
+      "kind": "travel",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-8-attendance",
+      "name": "이번 주의 출석 기록",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 출석체크를 한 번 완료해주세요.",
+      "region": 8,
+      "kind": "attendance",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-8-travel",
+      "name": "이웃 지역 방문",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 다른 지역으로 이동을 한 번 완료해주세요.",
+      "region": 8,
+      "kind": "travel",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-9-attendance",
+      "name": "이번 주의 출석 기록",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 출석체크를 한 번 완료해주세요.",
+      "region": 9,
+      "kind": "attendance",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-9-travel",
+      "name": "이웃 지역 방문",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 다른 지역으로 이동을 한 번 완료해주세요.",
+      "region": 9,
+      "kind": "travel",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-10-attendance",
+      "name": "이번 주의 출석 기록",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 출석체크를 한 번 완료해주세요.",
+      "region": 10,
+      "kind": "attendance",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-10-travel",
+      "name": "이웃 지역 방문",
+      "client": "지역 안내소",
+      "description": "의뢰를 수락한 후 다른 지역으로 이동을 한 번 완료해주세요.",
+      "region": 10,
+      "kind": "travel",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-2-work",
+      "name": "지역 안내소의 부탁",
+      "client": "지역 안내소",
+      "description": "일하기를 한 번 완료해주세요.",
+      "region": 2,
+      "kind": "work",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-4-work",
+      "name": "지역 안내소의 부탁",
+      "client": "지역 안내소",
+      "description": "일하기를 한 번 완료해주세요.",
+      "region": 4,
+      "kind": "work",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-5-work",
+      "name": "지역 안내소의 부탁",
+      "client": "지역 안내소",
+      "description": "일하기를 한 번 완료해주세요.",
+      "region": 5,
+      "kind": "work",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-7-work",
+      "name": "지역 안내소의 부탁",
+      "client": "지역 안내소",
+      "description": "일하기를 한 번 완료해주세요.",
+      "region": 7,
+      "kind": "work",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    },
+    {
+      "id": "region-8-work",
+      "name": "지역 안내소의 부탁",
+      "client": "지역 안내소",
+      "description": "일하기를 한 번 완료해주세요.",
+      "region": 8,
+      "kind": "work",
+      "target": 1,
+      "difficulty": "일반",
+      "conditions": {},
+      "reward": {}
+    }
+  ],
+  "pending_policy": [
+    "업적의 미확정 목표 수치와 Nex/아이템 보상",
+    "새 아이템 목록 및 가상 상점 판매 가격"
+  ]
+}

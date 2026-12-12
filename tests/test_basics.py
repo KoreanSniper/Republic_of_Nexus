@@ -122,13 +122,13 @@ class Basics(unittest.TestCase):
                 parse_sentence_time(value)
 
     def test_transfer_and_duplicate(self):
-        """송금·2% 세금과 중복 요청의 잔액 보존을 확인한다."""
+        """조세 폐지 이후 송금과 중복 요청의 잔액 보존을 확인한다."""
         self.fund(1500)
         first = transfer(self.db, 101, 102, 1000, "transfer-test", self.stamp)
         second = transfer(self.db, 101, 102, 1000, "transfer-test", self.stamp)
         self.assertEqual(first, second)
-        self.assertEqual((self.balance(), self.balance(102)), (480, 1000))
-        self.assertEqual(self.db.execute("SELECT balance FROM treasury").fetchone()[0], 20)
+        self.assertEqual((self.balance(), self.balance(102)), (500, 1000))
+        self.assertEqual(self.db.execute("SELECT balance FROM treasury").fetchone()[0], 0)
 
     def test_fine_partial_and_duplicate(self):
         """부분 징수·미납·요청 재전송 시 중복 차감 방지를 확인한다."""

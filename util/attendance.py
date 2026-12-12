@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from util.config_values import nex_value
 
 from util.economy import DAY, midnight, active_account, move_money
 from util.moderation import transaction
@@ -50,7 +51,8 @@ def record_attendance(cursor, user, day, kind, stamp):
         return False
     previous = cursor.execute('SELECT streak FROM attendance_records WHERE user_id=? AND day=?', (user, day-DAY)).fetchone()
     streak = previous[0] + 1 if previous else 1
-    reward = 0 if kind == 'recovered' else 100 + streak
+    from util.national_calendar import calendar_day
+    reward = 0 if kind == 'recovered' else calendar_day(cursor, day)['attendance_base'] * 10 + streak*nex_value('attendance.streak_bonus_tenths')
     paid = 0
     if reward:
         cursor.execute('INSERT OR IGNORE INTO attendance_fractions VALUES (?,0)', (user,))
@@ -61,6 +63,9 @@ def record_attendance(cursor, user, day, kind, stamp):
         cursor.execute('UPDATE attendance_fractions SET tenths=? WHERE user_id=?', (residual, user))
     cursor.execute('INSERT INTO attendance_records VALUES (?,?,?,?,?,?,?,?)',
                    (user, day, kind, streak, streak, reward, paid, stamp))
+    if kind=='normal':
+        from util.xp import award_activity
+        award_activity(cursor,user,'attendance',f'xp:attendance:{user}:{day}',stamp)
     recompute_streaks(cursor, user)
     return True
 
@@ -123,7 +128,7 @@ def quote_repair(db, user, stamp):
         active_account(cursor, user)
         days = repair_days(cursor, user, stamp)
         ident = uuid.uuid4().hex
-        cost = len(days)*100
+        cost = len(days)*nex_value('attendance.repair_cost_per_day')
         cursor.execute("INSERT INTO attendance_repairs VALUES (?,?,?,?,?,'quoted',NULL)",
                        (ident, user, json.dumps(days), cost, stamp+300))
         return dict(id=ident, days=days, cost=cost)

@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "level_base_xp": 100,
+  "activity_rewards": {
+    "attendance": 10,
+    "work": 20,
+    "quest": 30
+  }
+}

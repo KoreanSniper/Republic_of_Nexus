@@ -1,0 +1,93 @@
+{
+  "holidays": [
+    {
+      "id": "new_year",
+      "name": "신정",
+      "month_day": "01-01",
+      "dates": [],
+      "discount_percent": {
+        "$nex": "holidays.holidays.new_year.discount_percent"
+      },
+      "greeting": "신정을 기념합니다. 시민 여러분과 함께 Nexus의 역사를 이어갑니다.",
+      "products": []
+    },
+    {
+      "id": "democracy",
+      "name": "민주주의의 날",
+      "month_day": null,
+      "dates": [],
+      "discount_percent": {
+        "$nex": "holidays.holidays.democracy.discount_percent"
+      },
+      "greeting": "민주주의의 날을 기념합니다. 시민 여러분과 함께 Nexus의 역사를 이어갑니다.",
+      "products": []
+    },
+    {
+      "id": "royal_birthday",
+      "name": "국왕탄신일",
+      "month_day": "09-20",
+      "dates": [],
+      "discount_percent": {
+        "$nex": "holidays.holidays.royal_birthday.discount_percent"
+      },
+      "greeting": "국왕탄신일을 기념합니다. 시민 여러분과 함께 Nexus의 역사를 이어갑니다.",
+      "products": []
+    },
+    {
+      "id": "founding",
+      "name": "건국기념일",
+      "month_day": "12-02",
+      "dates": [],
+      "discount_percent": {
+        "$nex": "holidays.holidays.founding.discount_percent"
+      },
+      "greeting": "건국기념일을 기념합니다. 시민 여러분과 함께 Nexus의 역사를 이어갑니다.",
+      "products": []
+    },
+    {
+      "id": "christmas",
+      "name": "성탄절",
+      "month_day": "12-25",
+      "dates": [],
+      "discount_percent": {
+        "$nex": "holidays.holidays.christmas.discount_percent"
+      },
+      "greeting": "성탄절을 기념합니다. 시민 여러분과 함께 Nexus의 역사를 이어갑니다.",
+      "products": []
+    },
+    {
+      "id": "republic",
+      "name": "공화국 수립일",
+      "month_day": null,
+      "dates": [],
+      "discount_percent": {
+        "$nex": "holidays.holidays.republic.discount_percent"
+      },
+      "greeting": "공화국 수립일을 기념합니다. 시민 여러분과 함께 Nexus의 역사를 이어갑니다.",
+      "products": []
+    },
+    {
+      "id": "technology",
+      "name": "기술의 날",
+      "month_day": null,
+      "dates": [],
+      "discount_percent": {
+        "$nex": "holidays.holidays.technology.discount_percent"
+      },
+      "greeting": "기술의 날을 기념합니다. 시민 여러분과 함께 Nexus의 역사를 이어갑니다.",
+      "products": []
+    },
+    {
+      "id": "citizens",
+      "name": "시민의 날",
+      "month_day": null,
+      "dates": [],
+      "discount_percent": {
+        "$nex": "holidays.holidays.citizens.discount_percent"
+      },
+      "greeting": "시민의 날을 기념합니다. 시민 여러분과 함께 Nexus의 역사를 이어갑니다.",
+      "products": []
+    }
+  ],
+  "republic_anniversaries": {}
+}

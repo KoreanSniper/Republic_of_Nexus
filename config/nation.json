@@ -1,0 +1,6 @@
+{
+  "NATION_NAME": "Nexus",
+  "REPUBLIC_NUMBER": "1",
+  "NATION_DESCRIPTION_TEMPLATE": "{nation_name} 제{republic_number}공화국",
+  "NATION_STATS_NAME_TEMPLATE": "{nation_name}제{republic_number}공화국 통계"
+}

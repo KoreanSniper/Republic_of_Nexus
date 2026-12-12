@@ -5,24 +5,196 @@
     "terrain_applies_to": "total_time",
     "rounding": "ceil"
   },
-  "region_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-  "distances_km": [
-    [0, 370, 250, 460, 570, 490, 260, 410, 470, 480],
-    [370, 0, 280, 820, 300, 480, 540, 710, 840, 720],
-    [250, 280, 0, 680, 350, 270, 280, 650, 620, 450],
-    [460, 820, 680, 0, 1030, 870, 490, 230, 260, 610],
-    [570, 300, 350, 1030, 0, 350, 620, 970, 980, 730],
-    [490, 480, 270, 870, 350, 0, 380, 890, 740, 410],
-    [260, 540, 280, 490, 620, 380, 0, 560, 360, 210],
-    [410, 710, 650, 230, 970, 890, 560, 0, 460, 740],
-    [470, 840, 620, 260, 980, 740, 360, 460, 0, 400],
-    [480, 720, 450, 610, 730, 410, 210, 740, 400, 0]
+  "region_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
   ],
-  "terrain": {"1": 1.0, "2": 1.0, "3": 1.0, "4": 1.0, "5": 1.4, "6": 1.1, "7": 1.0, "8": 1.3, "9": 1.0, "10": 1.1},
+  "distances_km": [
+    [
+      0,
+      370,
+      250,
+      460,
+      570,
+      490,
+      260,
+      410,
+      470,
+      480
+    ],
+    [
+      370,
+      0,
+      280,
+      820,
+      300,
+      480,
+      540,
+      710,
+      840,
+      720
+    ],
+    [
+      250,
+      280,
+      0,
+      680,
+      350,
+      270,
+      280,
+      650,
+      620,
+      450
+    ],
+    [
+      460,
+      820,
+      680,
+      0,
+      1030,
+      870,
+      490,
+      230,
+      260,
+      610
+    ],
+    [
+      570,
+      300,
+      350,
+      1030,
+      0,
+      350,
+      620,
+      970,
+      980,
+      730
+    ],
+    [
+      490,
+      480,
+      270,
+      870,
+      350,
+      0,
+      380,
+      890,
+      740,
+      410
+    ],
+    [
+      260,
+      540,
+      280,
+      490,
+      620,
+      380,
+      0,
+      560,
+      360,
+      210
+    ],
+    [
+      410,
+      710,
+      650,
+      230,
+      970,
+      890,
+      560,
+      0,
+      460,
+      740
+    ],
+    [
+      470,
+      840,
+      620,
+      260,
+      980,
+      740,
+      360,
+      460,
+      0,
+      400
+    ],
+    [
+      480,
+      720,
+      450,
+      610,
+      730,
+      410,
+      210,
+      740,
+      400,
+      0
+    ]
+  ],
+  "terrain": {
+    "1": 1.0,
+    "2": 1.0,
+    "3": 1.0,
+    "4": 1.0,
+    "5": 1.4,
+    "6": 1.1,
+    "7": 1.0,
+    "8": 1.3,
+    "9": 1.0,
+    "10": 1.1
+  },
   "transportation": {
-    "걷기": {"base_price": 0, "price_per_100km": 0, "base_time": 0, "time_per_100km": 120, "terrain": true},
-    "택시": {"base_price": 5, "price_per_100km": 4, "base_time": 10, "time_per_100km": 20, "terrain": true},
-    "기차": {"base_price": 10, "price_per_100km": 2, "base_time": 30, "time_per_100km": 10, "terrain": false},
-    "비행기": {"base_price": 40, "price_per_100km": 4, "base_time": 15, "time_per_100km": 2, "terrain": false}
+    "걷기": {
+      "base_price": {
+        "$nex": "transport_rates.transportation.걷기.base_price"
+      },
+      "price_per_100km": {
+        "$nex": "transport_rates.transportation.걷기.price_per_100km"
+      },
+      "base_time": 0,
+      "time_per_100km": 120,
+      "terrain": true
+    },
+    "택시": {
+      "base_price": {
+        "$nex": "transport_rates.transportation.택시.base_price"
+      },
+      "price_per_100km": {
+        "$nex": "transport_rates.transportation.택시.price_per_100km"
+      },
+      "base_time": 10,
+      "time_per_100km": 20,
+      "terrain": true
+    },
+    "기차": {
+      "base_price": {
+        "$nex": "transport_rates.transportation.기차.base_price"
+      },
+      "price_per_100km": {
+        "$nex": "transport_rates.transportation.기차.price_per_100km"
+      },
+      "base_time": 30,
+      "time_per_100km": 10,
+      "terrain": false
+    },
+    "비행기": {
+      "base_price": {
+        "$nex": "transport_rates.transportation.비행기.base_price"
+      },
+      "price_per_100km": {
+        "$nex": "transport_rates.transportation.비행기.price_per_100km"
+      },
+      "base_time": 15,
+      "time_per_100km": 2,
+      "terrain": false
+    }
   }
 }

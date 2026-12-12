@@ -1,0 +1,16 @@
+{
+  "ORBIT_MEDIA_FOLDER": "data/orbit/media",
+  "ORBIT_RADIO_FOLDER": "asset/orbit/radio",
+  "REGION_MAP_DIR": "asset/region_maps",
+  "ORBIT_DATABASE_PATH": "data/orbit/orbit.db",
+  "ORBIT_NEXUS_DATABASE_PATH": "data/nexus.db",
+  "ORBIT_ANTHEM_PATH": "asset/anthem.mp3",
+  "ORBIT_FFMPEG_PATH": "ffmpeg",
+  "ORBIT_FFPROBE_PATH": "ffprobe",
+  "CARD_FONT_REGULAR_PATH": "",
+  "CARD_FONT_BOLD_PATH": "",
+  "SHOP_CONFIG_PATH": "config/shops.json",
+  "STATE_SHOP_CONFIG_PATH": "config/state_shops.json",
+  "AUTO_CONFIG_RULES_PATH": "config/discovery.json",
+  "SERVER_INFORMATION_CONFIG_PATH": "config/server_information.json"
+}

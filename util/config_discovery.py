@@ -13,7 +13,7 @@ import unicodedata
 from zoneinfo import ZoneInfo
 import discord
 
-from util.public_config import CONFIG_PATH,load_public_config,update_public_config
+from util.public_config import CONFIG_PATH,load_public_config,update_public_config,retired_setting
 
 LOGGER=logging.getLogger(__name__)
 ROOT=Path(__file__).resolve().parents[1]
@@ -69,6 +69,7 @@ def rule_score(item,rule):
 
 def expected_kind(key):
     """키워드 규칙이 없는 공개 ID도 이름의 종류에 맞춰 존재 여부를 확인한다."""
+    if re.fullmatch(r'QUEST_CHANNEL_(?:10|[1-9])_ID',key):return 'forum'
     if re.search(r'ROLE(?:_\d+)?_IDS?$',key):
         return 'roles' if key.endswith('_IDS') else 'role'
     if key.endswith('CATEGORY_ID'):
@@ -178,6 +179,7 @@ def load_discovery_settings(snapshot,path):
     rules=json.loads(rule_path.read_text(encoding='utf-8-sig')).get('rules')
     if not isinstance(rules,list):
         raise ValueError('자동 설정 규칙의 rules 목록을 확인해주세요.')
+    rules=[rule for rule in rules if not isinstance(rule,dict) or not retired_setting(str(rule.get('key','')))]
     keys=set()
     for rule in rules:
         if not isinstance(rule,dict) or rule.get('kind') not in ('text','voice','stage_voice','category','role','roles') or not isinstance(rule.get('key'),str) or rule['key'] in keys:

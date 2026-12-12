@@ -280,7 +280,7 @@ def make_plan(rules):
         elif kind == "warn":
             warnings = True
         elif kind == "fine":
-            deferred = True
+            warnings = True
         else:
             errors.append(f"규칙 #{rule['id']}: 지원하지 않는 제재 설정")
     kind = ("timeout" if timeouts else "warn" if warnings else "deferred" if deferred
@@ -290,6 +290,8 @@ def make_plan(rules):
         "delete": any(rule["delete_message"] or rule["punishment_type"] in ("review", "검토", "review_only") for rule in automatic_rules),
         "deferred_fine": deferred, "errors": errors,
         "review_rule_ids": [],
+        "fine_rule_ids": [rule['id'] for rule in automatic_rules if rule['punishment_type'] not in ('review','검토','review_only')],
+        "fine_eligible": any(rule['punishment_type'] not in ('review','검토','review_only') for rule in automatic_rules),
     }
 
 

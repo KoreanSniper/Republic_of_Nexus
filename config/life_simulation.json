@@ -1,0 +1,11 @@
+{
+  "policy_status": "development_model_assumptions_not_measured",
+  "daily_allowance": 100,
+  "attendance_base": 10,
+  "daily_stock_sale_mint": 0,
+  "active_day_stock_burn": 0,
+  "active_day_shop_spend": 10,
+  "active_day_transport_spend": 5,
+  "maximum_growth_multiplier": 1.5,
+  "nex_per_active_minute": {"office": 20, "construction": 15, "farming": 10, "technical": 15, "management": 10}
+}

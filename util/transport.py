@@ -10,6 +10,8 @@ from util.transport_rates import distance_services
 
 def configure_transport(db, payload, rates=None):
     """전체 설정을 검증한 뒤 교통수단과 노선별 요금·시간만 원자적으로 갱신한다."""
+    from util.config_values import resolve_config
+    payload=resolve_config(payload)
     vehicles, services, regions = payload.get("vehicles"), payload.get("services"), payload.get("regions", [])
     if not isinstance(vehicles, list) or not isinstance(services, list) or not isinstance(regions, list):
         raise ValueError("교통 설정에는 vehicles와 services 목록이 필요합니다.")
@@ -125,6 +127,8 @@ def finish_trip(db, user_id, stamp):
         if trip["arrival_at"] > stamp or execution_pending(cursor, user_id):
             raise ValueError("도착 시각 전이거나 예약 제재 중인 이동은 완료할 수 없습니다.")
         update_data(cursor, "citizens", {"department": trip["destination"]}, {"user_id": user_id})
+        from util.citizen_residence import record_residence
+        record_residence(cursor,user_id,trip['destination'],trip['arrival_at'],'completed_transport')
         if trip["history_id"]:
             update_data(cursor, "travel_history", {"status": "completed", "completed_at": stamp}, {"id": trip["history_id"]})
         else:

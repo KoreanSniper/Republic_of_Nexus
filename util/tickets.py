@@ -1,5 +1,6 @@
 """민원 접수 설정·임베드·권한·전용 DB 스키마를 제공한다."""
 
+import json
 import discord
 
 
@@ -48,6 +49,31 @@ def migrate_tickets(db):
             delete_at INTEGER, delete_by INTEGER, retry_at INTEGER NOT NULL DEFAULT 0,
             error TEXT NOT NULL DEFAULT ''
         )""")
+        columns={row[1] for row in db.execute('PRAGMA table_info(service_tickets)')}
+        if 'report_json' not in columns:
+            db.execute("ALTER TABLE service_tickets ADD COLUMN report_json TEXT NOT NULL DEFAULT '{}'")
+
+
+def report_text(value,limit=1000):
+    """신고 원문을 멘션 알림·서식 위장 없이 길이 제한 안에서 표시한다."""
+    text=discord.utils.escape_markdown(discord.utils.escape_mentions(str(value)))
+    return text if len(text)<=limit else text[:limit-1]+'…'
+
+
+def add_report_fields(embed,report):
+    """보존한 신고 대상·설명·메시지 증거를 접수 안내에 함께 표시한다."""
+    if not report:return
+    embed.add_field(name='신고 대상',value=f"{report_text(report['target_name'],100)}\n사용자 ID: `{report['target_id']}`",inline=False)
+    description=report_text(report['description'],1800)
+    embed.add_field(name='신고 설명',value=description[:1000],inline=False)
+    if len(description)>1000:embed.add_field(name='신고 설명 · 계속',value=description[1000:],inline=False)
+    if report.get('evidence'):embed.add_field(name='추가 증거·참고 자료',value=report_text(report['evidence'],800),inline=False)
+    if report['source']=='message':
+        embed.add_field(name='신고 메시지',value=f"[원본 메시지 보기]({report['message_url']})\n채널: <#{report['channel_id']}> · 메시지 ID: `{report['message_id']}`",inline=False)
+        embed.add_field(name='접수 당시 메시지 내용',value=report_text(report.get('content') or '(텍스트 없음)',1000),inline=False)
+        attachments=report.get('attachments',[])
+        if attachments:embed.add_field(name='첨부파일 정보',value=report_text('\n'.join(attachments),800),inline=False)
+    embed.add_field(name='접수 시각',value=f"<t:{report['submitted_at']}:F>",inline=False)
 
 
 def ticket_staff(member, role_ids):
@@ -84,6 +110,8 @@ def ticket_embed(row, owner_id, roles, deleting=False):
     embed = discord.Embed(title=f"📂 {row['kind']} #{row['id']:06d} · {row['type_name']}", color=0x245C66,
         description=f"접수자: <@{row['opener_id']}>\n담당자: <@{owner_id}> " + " ".join(f"<@&{role.id}>" for role in roles))
     embed.add_field(name="상담 안내", value="이 채널에서 내용과 자료를 자유롭게 남겨주세요. 지정 관리자와 국왕이 확인합니다.", inline=False)
+    report=json.loads(dict(row).get('report_json') or '{}')
+    add_report_fields(embed,report)
     embed.add_field(name="채널 삭제", value="삭제 예약됨 · 예약 시각 10초 후 채널과 대화 내용이 삭제됩니다." if deleting else
                     "지정 관리자 또는 국왕이 삭제 버튼을 누르면 10초 후 이 채널과 대화 내용이 삭제됩니다.", inline=False)
     embed.set_footer(text="서버 관리자 권한 보유자는 Discord 권한에 따라 채널을 볼 수 있습니다.")

@@ -1,0 +1,300 @@
+{
+  "accounts": {
+    "daily_amount": 100,
+    "initial_balance": 0
+  },
+  "attendance": {
+    "base_reward": 10,
+    "holiday_base_reward": 20,
+    "streak_bonus_tenths": 1,
+    "repair_cost_per_day": 100
+  },
+  "holidays": {
+    "daily_allowance": 200,
+    "holidays": {
+      "new_year": {
+        "discount_percent": 20
+      },
+      "democracy": {
+        "discount_percent": 40
+      },
+      "royal_birthday": {
+        "discount_percent": 70
+      },
+      "founding": {
+        "discount_percent": 30
+      },
+      "christmas": {
+        "discount_percent": 50
+      },
+      "republic": {
+        "discount_percent": 40
+      },
+      "technology": {
+        "discount_percent": 60
+      },
+      "citizens": {
+        "discount_percent": 60
+      }
+    }
+  },
+  "work": {
+    "reward": 100
+  },
+  "automatic_fines": {
+    "spam": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0
+    },
+    "banned_words": {
+      "default": 0,
+      "by_rule": {}
+    }
+  },
+  "elections": {
+    "registration_fee": 1000,
+    "revolution": {
+      "fee": 0
+    },
+    "advertising": {
+      "voice_price_per_hour": 50
+    }
+  },
+  "state_shops": {
+    "fixed_products": {
+      "fixed-01": {
+        "price": 25000
+      },
+      "fixed-02": {
+        "price": 20000
+      },
+      "fixed-03": {
+        "price": 15000
+      },
+      "fixed-04": {
+        "price": 10000
+      },
+      "fixed-05": {
+        "price": 7500
+      },
+      "fixed-06": {
+        "price": 5000
+      },
+      "fixed-07": {
+        "price": 3500
+      },
+      "fixed-08": {
+        "price": 2000
+      },
+      "fixed-09": {
+        "price": 1000
+      }
+    },
+    "monthly_products": {
+      "2026-12": {
+        "1": {
+          "2026-12-01-1": {
+            "price": 500
+          },
+          "2026-12-01-2": {
+            "price": 1000
+          },
+          "2026-12-01-3": {
+            "price": 2000
+          },
+          "2026-12-01-4": {
+            "price": 3000
+          }
+        },
+        "2": {
+          "2026-12-02-1": {
+            "price": 500
+          },
+          "2026-12-02-2": {
+            "price": 1000
+          },
+          "2026-12-02-3": {
+            "price": 2000
+          },
+          "2026-12-02-4": {
+            "price": 3000
+          }
+        },
+        "3": {
+          "2026-12-03-1": {
+            "price": 500
+          },
+          "2026-12-03-2": {
+            "price": 1000
+          },
+          "2026-12-03-3": {
+            "price": 2000
+          },
+          "2026-12-03-4": {
+            "price": 3000
+          }
+        },
+        "4": {
+          "2026-12-04-1": {
+            "price": 500
+          },
+          "2026-12-04-2": {
+            "price": 1000
+          },
+          "2026-12-04-3": {
+            "price": 2000
+          },
+          "2026-12-04-4": {
+            "price": 3000
+          }
+        },
+        "5": {
+          "2026-12-05-1": {
+            "price": 500
+          },
+          "2026-12-05-2": {
+            "price": 1000
+          },
+          "2026-12-05-3": {
+            "price": 2000
+          },
+          "2026-12-05-4": {
+            "price": 3000
+          }
+        },
+        "6": {
+          "2026-12-06-1": {
+            "price": 500
+          },
+          "2026-12-06-2": {
+            "price": 1000
+          },
+          "2026-12-06-3": {
+            "price": 2000
+          },
+          "2026-12-06-4": {
+            "price": 3000
+          }
+        },
+        "7": {
+          "2026-12-07-1": {
+            "price": 500
+          },
+          "2026-12-07-2": {
+            "price": 1000
+          },
+          "2026-12-07-3": {
+            "price": 2000
+          },
+          "2026-12-07-4": {
+            "price": 3000
+          }
+        },
+        "8": {
+          "2026-12-08-1": {
+            "price": 500
+          },
+          "2026-12-08-2": {
+            "price": 1000
+          },
+          "2026-12-08-3": {
+            "price": 2000
+          },
+          "2026-12-08-4": {
+            "price": 3000
+          }
+        },
+        "9": {
+          "2026-12-09-1": {
+            "price": 500
+          },
+          "2026-12-09-2": {
+            "price": 1000
+          },
+          "2026-12-09-3": {
+            "price": 2000
+          },
+          "2026-12-09-4": {
+            "price": 3000
+          }
+        },
+        "10": {
+          "2026-12-10-1": {
+            "price": 500
+          },
+          "2026-12-10-2": {
+            "price": 1000
+          },
+          "2026-12-10-3": {
+            "price": 2000
+          },
+          "2026-12-10-4": {
+            "price": 3000
+          }
+        }
+      }
+    }
+  },
+  "content": {
+    "remote_view_price": 10
+  },
+  "stocks": {
+    "initial_price": "100",
+    "floor_price": "10",
+    "low_threshold": "50",
+    "high_threshold": "1000",
+    "high_limit": "10000",
+    "fee_bps": 50,
+    "daily_user_turnover": "250000",
+    "daily_user_mint": "1000",
+    "daily_global_mint": "10000"
+  },
+  "transport_rates": {
+    "transportation": {
+      "걷기": {
+        "base_price": 0,
+        "price_per_100km": 0
+      },
+      "택시": {
+        "base_price": 5,
+        "price_per_100km": 4
+      },
+      "기차": {
+        "base_price": 10,
+        "price_per_100km": 2
+      },
+      "비행기": {
+        "base_price": 40,
+        "price_per_100km": 4
+      }
+    }
+  },
+  "mail": {
+    "send_cost": 0,
+    "cooldown_seconds": 5,
+    "seconds_per_100km": 60
+  },
+  "random_boxes": {
+    "grades": {
+      "common": {
+        "min": 10,
+        "max": 30
+      },
+      "uncommon": {
+        "min": 31,
+        "max": 55
+      },
+      "rare": {
+        "min": 56,
+        "max": 80
+      },
+      "special": {
+        "min": 81,
+        "max": 100
+      }
+    }
+  }
+}

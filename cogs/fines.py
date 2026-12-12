@@ -11,6 +11,63 @@ from util.economy import nex, validate_amount
 from util.fines import levy_fine, migrate_fines, pay_unpaid_fines, reduce_fines, unpaid_fines
 from util.moderation import log_result, transaction
 from util.punishment import clean_reason
+from util.confiscation import migrate_confiscation,confiscation_quote,confiscate
+from util.command_guide import require_admin
+from util.embed import create_embed
+
+
+class ConfiscationConfirmation(discord.ui.View):
+    """집행자의 최종 확인 이후에만 계좌의 Nex 몰수를 확정한다."""
+
+    def __init__(self,cog,actor,target,amount,reason,request):
+        """집행자·대상·확인 금액과 최초 요청 번호를 고정한다."""
+        super().__init__(timeout=120)
+        self.cog,self.actor,self.target,self.amount,self.reason,self.request=cog,actor,target,amount,reason,request
+        self.done=False
+
+    async def interaction_check(self,interaction):
+        """원래 집행자와 관리 채널의 확인만 허용한다."""
+        require_admin(interaction,self.cog.bot.public_config,self.cog.bot.target_guild.id)
+        if interaction.user.id!=self.actor:raise ValueError('이 재산몰수 요청을 확인할 권한이 없습니다.')
+        return True
+
+    @discord.ui.button(label='전액 몰수 확인',style=discord.ButtonStyle.danger)
+    async def confirm(self,interaction:discord.Interaction,button:discord.ui.Button):
+        """최신 멤버·권한·잔액을 재확인하고 최초 요청 번호로 한 번만 집행한다."""
+        if self.done:raise ValueError('이미 처리 중이거나 종료된 요청입니다.')
+        self.done=True
+        await interaction.response.defer(ephemeral=True)
+        try:
+            target=await interaction.guild.fetch_member(self.target)
+            async with self.cog.economy.lock:
+                await self.cog.economy.catch_up()
+                async with self.cog.punishments.lock:
+                    result,created=confiscate(db,interaction,target,self.reason,self.amount,self.request,int(time.time()),self.cog.bot.target_guild.id)
+            embed=create_embed('재산몰수 완료',f'대상: <@{target.id}>\n몰수액: **{nex(result["amount"])}**\n처벌 번호: #{result["action_id"]}')
+            embed.add_field(name='사유',value=self.reason or '미입력',inline=False)
+            embed.add_field(name='집행자',value=f'<@{self.actor}>')
+            if created:
+                status='success'
+                try:await target.send(embed=embed,allowed_mentions=discord.AllowedMentions.none())
+                except discord.HTTPException:status='failed'
+                with transaction(db) as cursor:
+                    update_data(cursor,'moderation_actions',{'notice_status':status},{'id':result['action_id']})
+                    log_result(cursor,'재산몰수 안내',status,'대상 DM 전송 결과',result['action_id'],self.actor)
+                if status=='failed':embed.add_field(name='통지 결과',value='몰수는 완료했으나 대상에게 DM을 전달하지 못했습니다.',inline=False)
+            await interaction.edit_original_response(embed=embed,view=None,allowed_mentions=discord.AllowedMentions.none())
+            await self.cog.punishments.flush_logs()
+        finally:self.stop()
+
+    @discord.ui.button(label='취소',style=discord.ButtonStyle.secondary)
+    async def cancel(self,interaction:discord.Interaction,button:discord.ui.Button):
+        """확인 대기만 취소하며 잔액과 처벌 기록을 변경하지 않는다."""
+        if self.done:raise ValueError('이미 처리 중이거나 종료된 요청입니다.')
+        self.done=True;self.stop()
+        await interaction.response.edit_message(embed=create_embed('재산몰수 취소','집행하지 않았습니다.'),view=None)
+
+    async def on_error(self,interaction,error,item):
+        """확인 실패를 공통 비공개 오류 처리기로 안내한다."""
+        await self.cog.economy.cog_app_command_error(interaction,error)
 
 
 class FinePaymentView(discord.ui.View):
@@ -51,6 +108,7 @@ class Fines(commands.Cog):
     async def cog_load(self):
         """기존 데이터 초기화 없이 벌금 원장을 추가한다."""
         migrate_fines(db)
+        migrate_confiscation(db)
         for row in db.execute("SELECT DISTINCT user_id FROM financial_fines").fetchall():
             self.payment_view(row["user_id"])
 
@@ -125,6 +183,21 @@ class Fines(commands.Cog):
                                         f"부과 {nex(result['amount'])} · 징수 {nex(result['paid'])} · 미납 {nex(result['due'])}", ephemeral=True)
         await self.punishments.flush_logs()
 
+    async def confiscation(self,interaction,target,reason):
+        """보유 Nex 전액과 몰수 범위를 집행자에게 보여주고 최종 확인을 받는다."""
+        require_admin(interaction,self.bot.public_config,self.bot.target_guild.id)
+        reason=clean_reason(reason,allow_empty=True)
+        await interaction.response.defer(ephemeral=True)
+        async with self.economy.lock:
+            await self.economy.catch_up()
+            async with self.punishments.lock:
+                amount,_,_=confiscation_quote(db.cursor(),interaction,target,self.bot.target_guild.id)
+        embed=create_embed('재산몰수 확인',f'대상: <@{target.id}>\n몰수 예정액: **{nex(amount)}**\n계좌의 보유 Nex 전액을 몰수합니다.')
+        embed.add_field(name='사유',value=reason or '미입력',inline=False)
+        embed.set_footer(text='2분 안에 확인하세요. 확정 시 권한과 잔액을 다시 확인합니다.')
+        await interaction.followup.send(embed=embed,view=ConfiscationConfirmation(self,interaction.user.id,target.id,amount,reason,interaction.id),ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none())
+
     async def reduce(self, interaction, target, count):
         """Count를 정수 Nex로 해석하고 생략하면 오래된 벌금부터 전부 해제한다."""
         self.punishments.require_guild(interaction)
@@ -142,7 +215,7 @@ class Fines(commands.Cog):
         if created:
             embed = discord.Embed(title="벌금 감형 통지서", color=0x2ECC71,
                                   description=f"대상: <@{target.id}>\n감형: {nex(result['reduced'])}\n"
-                                  f"신규 발행 환불: {nex(result['refunded'])}\n미납액부터 감형하고 초과 납부금만 환불했습니다.")
+                                  f"환불 금액: {nex(result['refunded'])}\n미납액부터 감형하고 초과 납부금만 환불했습니다.")
             embed.add_field(name="집행자", value=f"<@{interaction.user.id}>")
             embed.timestamp = discord.utils.utcnow()
             await self.notify(interaction, target, embed, result["action_ids"], initial=False)

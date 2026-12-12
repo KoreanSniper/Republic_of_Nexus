@@ -9,8 +9,8 @@ from util.db_utils import insert_data, select_data, select_one, update_data
 from util.local_news import resolve_department
 from util.moderation import audit_change, log_result, transaction
 
-FLAGS = {"warn": "can_warn", "timeout": "can_timeout", "ban": "can_ban", "revoke": "can_revoke", "fine": "can_fine"}
-KINDS = {"warn": "경고", "timeout": "타임아웃", "ban": "처형(BAN)", "fine": "벌금"}
+FLAGS = {"warn": "can_warn", "timeout": "can_timeout", "ban": "can_ban", "revoke": "can_revoke", "fine": "can_fine", "confiscate":"can_confiscate"}
+KINDS = {"warn": "경고", "timeout": "타임아웃", "ban": "처형(BAN)", "fine": "벌금", "confiscate":"재산몰수"}
 MAX_TIMEOUT = 28 * 86400
 
 

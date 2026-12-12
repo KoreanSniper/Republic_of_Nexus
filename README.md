@@ -1,6 +1,4 @@
-> 선거 5단계 비밀투표 코드를 연결했습니다. 사용자 요청에 따라 5단계 이후의 검사·Studio 확인은 10단계에 일괄 수행하며, 현재 검증 완료로 간주하지 않습니다. [비밀투표 명세](docs/ELECTION_VOTING.md) 참고.
-
-> 2026-12-08: 국고를 폐지하고 공공 수입 소각·지출/환급 신규 발행으로 전환했습니다. 기존 원장은 보존합니다. 선거는 [전체 명세](docs/ELECTIONS.md) 중 1단계 일정·2단계 [정당 운영](docs/PARTIES.md)·3단계 [후보 등록/공약](docs/ELECTION_CANDIDATES.md)·4단계 [자동 일정/권한/공지](docs/ELECTION_RUNTIME.md)까지 구현했습니다. 실제 투표·개표·급여는 아직 준비 중입니다.
+> 2026-12-10 생활·직업 게임 개편 코드를 작성했습니다. 정당·정부·복수 선거·선거법 심사·공직 급여·국고 관리는 실행 구조에서 분리하고 개인 대통령 선거·가상 혁명·다섯 직업 게임으로 연결했습니다. **광고는 후속 요청에 따라 유지합니다.** 이번 변경은 사용자 요청으로 테스트·실행·Studio 확인을 하지 않았습니다. 사용법·개발용 설정·미확인 범위는 [생활 게임 안내](docs/LIFE_GAMES.md)를 먼저 확인하세요.
 
 # Republic of Nexus
 
@@ -41,7 +39,10 @@ python -m venv .venv
 
 ## 기능과 문서
 
-- 시민·지역 정보, Nex 계좌·국고, 채팅 관리·제재 및 감옥, 이동, 뉴스·행정 서비스
+- 시민·지역 정보, Nex 계좌·송금·지원금, 채팅 관리·제재 및 감옥, 이동, 뉴스·민원·신고
+- 독립 `/직업 선택·변경·정보·시작·재개·성장`: 사무직·노가다·농업직·기술직·관리직. `/직업 시작`은 활성 직업의 게임을 바로 표시하며 시민 대시보드와 분리되어 있습니다.
+- 개인 대통령 선거·가상 혁명·국가 역사·ORBIT 연동 토론
+- 일반 공익광고·시민 메시지 기반 후보 광고·선불 유료 음성 광고
 - [출석·복구·중단 보상](docs/ATTENDANCE.md): `/출석체크`·`/출첵`·`/출석복구`, KST 날짜·소수 보상 적립·하루 전체 중단 보정
 - [가상 탈옥·재검거](docs/PRISON_ESCAPE.md): 감옥의 빨간 버튼·1시간 쿨타임·형기 정지·시간별 재검거·국가 뉴스
 - 국영 지역 상점의 역할 상품 구매·결제·역할 지급·실패 복구
@@ -62,10 +63,20 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p test_state_shop_purchase.py
 ```
 
-선거 6단계 개표·결선·임기 코드와 역할 설정은 [ELECTION_RESULTS.md](docs/ELECTION_RESULTS.md)를 참고하세요. 5단계 이후 검사는 사용자 요청대로 10단계에 함께 수행합니다.
+독립 주식 테스트는 운영 Nexus 종료 후 `python StockTest.py --load-env`로 실행합니다. 운영 데이터와 분리된 전용 채널 버튼을 사용하며 운영 명령을 동기화하지 않습니다. 설정·격리·직접 확인 순서는 [독립 주식시장 안내](docs/STOCKS.md)를 참고하세요.
 
-선거 7단계 공직자 급여와 오프라인 정산은 [ELECTION_SALARY.md](docs/ELECTION_SALARY.md)를 참고하세요. 검사는 10단계에 수행합니다.
+관리자 전용 [서버 정보 자동 보고서](docs/SERVER_INFORMATION.md)는 `SERVER_INFORMATION_CHANNEL_ID` 채널의 기존 메시지를 갱신합니다. 긴 역할/채널 트리는 Discord 제한에 맞춰 자동 분할합니다.
 
-선거 8단계 홍보·광고와 AD 폴더 입력은 [ELECTION_ADVERTISING.md](docs/ELECTION_ADVERTISING.md)를 참고하세요. 검사는 10단계에 수행합니다.
+시민 [이미지 프로필](docs/PROFILES.md)은 `/프로필 보기·설정·초기화`와 사용자 우클릭 앱 메뉴로 이용하는 독립 PNG 카드입니다. 공개 항목과 보유 칭호·수집품·디자인을 편집하며, 금융 정보는 기본 비공개입니다. 동봉 글꼴과 `fonttools` 의존성을 추가했습니다. 이번 구현의 실행·테스트·이미지 검증은 사용자 요청에 따라 하지 않았습니다.
 
-선거 9단계 같은 음성채널 토론과 ORBIT 독립 TTS 연동은 [ELECTION_DEBATE.md](docs/ELECTION_DEBATE.md)를 참고하세요. 검사는 10단계에 수행합니다.
+인벤토리·업적·지역 퀘스트는 [콘텐츠 안내](docs/CONTENT_SYSTEMS.md), 우클릭 Embed/Button/Select Menu 제작은 [메시지 제작 안내](docs/MESSAGE_BUILDER.md)를 참고하세요. 지역 퀘스트는 [포럼 안내](docs/QUEST_FORUMS.md)의 포럼 10개를 생성해 config.json에 ID를 저장했습니다. 목표·보상과 제작 제한은 각각 config/content.json, config/message_builder.json에 분리했습니다. 메인 봇 실행·테스트·Studio 검증은 요청에 따라 하지 않았습니다.
+# 공통 운영과 시민 XP
+
+`/봇정보`, `/시스템상태`를 사용할 수 있습니다. 서버 소유자는 시스템 상태에서 수동 백업·복원 예약·유지보수를 관리합니다. 복원 예약 후에는 두 봇을 종료하고 `python SystemManage.py restore-pending --confirm`을 실행하세요. 정기 백업 주기·보관 개수는 `config/system.json`에서 바꿉니다. 상세 사용법은 [SYSTEM_OPERATIONS.md](docs/SYSTEM_OPERATIONS.md)에 있습니다.
+
+출석·일하기 완료·퀘스트 완료로 시민 XP를 얻으며 프로필 이미지와 시민 대시보드에서 레벨과 XP 바를 볼 수 있습니다. 지급량·레벨 기준은 `config/xp.json`, 설명은 [XP.md](docs/XP.md)를 참고하세요.
+
+## 설정 파일 분리
+
+가격·보상·자동제재 벌금은 `config/nex.json`, 채널은 `config/channels.json`, 역할은 `config/roles.json`, 국가 설정은 `config/nation.json`에서 수정합니다. 루트 `config.json`은 파일 목록을 연결합니다. 기존 설정값과 원문 백업은 보존했습니다. 자세한 변경 위치·예시·적용 시점은 [설정 관리](docs/CONFIGURATION.md)를 참고하세요. 수정 후 두 봇을 재시작하면 모든 기능에 확실히 반영됩니다.
+

@@ -100,6 +100,73 @@ class Punishments(commands.Cog):
         if interaction.guild_id != self.bot.target_guild.id or not isinstance(interaction.user, discord.Member):
             raise app_commands.CheckFailure("지정된 서버 안에서만 사용할 수 있습니다.")
 
+    def cancel_choices(self,interaction,current):
+        """동일 서버에서 현재 취소 권한이 있는 기록을 번호·대상·사유로 검색한다."""
+        from util.sanction_cancel import require_cancel,NAMES
+        try:
+            self.require_guild(interaction)
+            require_authority(db.cursor(),interaction,self.bot.target_guild.id,'revoke')
+        except (ValueError,app_commands.CheckFailure):return []
+        result=[];query=current.strip().casefold().lstrip('#')
+        if query.isascii() and query.isdecimal():query=str(int(query))
+        sql='SELECT * FROM moderation_actions WHERE guild_id=? AND is_revoked=0 AND is_false_positive=0'
+        params=[interaction.guild_id]
+        if query.isascii() and query.isdecimal():
+            sql+=' AND (CAST(id AS TEXT) LIKE ? OR CAST(user_id AS TEXT) LIKE ? OR reason LIKE ?)'
+            params.extend(['%'+query+'%']*3)
+        rows=db.execute(sql+' ORDER BY id DESC LIMIT 1000',params).fetchall()
+        for row in rows:
+            action=dict(row)
+            try:require_cancel(db.cursor(),interaction,self.bot.target_guild.id,action)
+            except (ValueError,app_commands.CheckFailure):continue
+            member=interaction.guild.get_member(action['user_id'])
+            name=member.display_name if member else str(action['user_id'])
+            kind=NAMES[action['punishment_type']]
+            if action['punishment_type']=='timeout' and action['timeout_seconds']==-1:kind='감옥 · 무기징역'
+            label=f'#{action["id"]:06d} · {name} · {kind} · {action["reason"] or "사유 미입력"}'
+            if query and query not in (label+' '+str(action['user_id'])).casefold():continue
+            result.append(app_commands.Choice(name=label[:100],value=str(action['id'])))
+            if len(result)==25:break
+        return result
+
+    async def cancel_selected(self,interaction,selection):
+        """선택한 제재 한 건만 취소하고 금융 환불·감옥·차단 복구를 각각 연결한다."""
+        from util.sanction_cancel import require_cancel,cancel_financial,cancel_sentence
+        self.require_guild(interaction)
+        selection=selection.strip()
+        if not selection.isascii() or not selection.isdecimal() or not 0<int(selection)<2**63:raise ValueError('처벌 번호를 숫자로 입력해주세요. 예: 000029. 자동완성에서 선택해도 됩니다.')
+        ident=int(selection)
+        action=select_one(db.cursor(),'moderation_actions',{'id':ident})
+        if not action:raise ValueError('해당 처벌이 없습니다.')
+        require_cancel(db.cursor(),interaction,self.bot.target_guild.id,action)
+        await interaction.response.defer(ephemeral=True)
+        try:target=await interaction.guild.fetch_member(action['user_id'])
+        except discord.NotFound:target=None
+        if target:protect_target(db.cursor(),interaction.user,target,'revoke')
+        kind=action['punishment_type']
+        if kind in ('fine','confiscate'):
+            async with self.bot.get_cog('Economy').lock:
+                async with self.lock:amount=cancel_financial(db,interaction,self.bot.target_guild.id,ident,int(time.time()))
+            await interaction.followup.send(f'처벌 #{ident}를 취소했습니다. 환불: {amount:,} Nex',ephemeral=True)
+        elif kind=='timeout':
+            state=db.execute('SELECT 1 FROM prison_states WHERE user_id=?',(action['user_id'],)).fetchone()
+            if not state:
+                await self.revoke.callback(self,interaction,ident,'/제재 감형 · 선택한 처벌 취소')
+                return
+            prison=self.bot.get_cog('Prison')
+            async with self.lock:
+                cancel_sentence(db,interaction,self.bot.target_guild.id,ident,int(time.time()))
+                try:await prison.apply_user(interaction.guild,action['user_id'])
+                except Exception as error:
+                    prison.remember_error(action['user_id'],error)
+                    await interaction.followup.send(f'처벌 #{ident}를 취소했습니다. 역할 복구는 자동 재시도합니다.',ephemeral=True)
+                else:await interaction.followup.send(f'처벌 #{ident}를 취소했습니다. 다른 유효한 형기는 유지됩니다.',ephemeral=True)
+        elif kind=='ban' and db.execute("SELECT 1 FROM scheduled_executions WHERE action_id=? AND status IN ('preparing','scheduled')",(ident,)).fetchone():
+            await self.bot.get_cog('Executions').cancel_selected(interaction,ident)
+        else:
+            await self.revoke.callback(self,interaction,ident,'/제재 감형 · 선택한 처벌 취소')
+        await self.flush_logs()
+
     async def cog_app_command_error(self, interaction, error):
         """명령 오류를 기록하고 토큰이나 내부 응답 본문 없이 비공개로 안내한다."""
         original = getattr(error, "original", error)
@@ -401,7 +468,7 @@ class Punishments(commands.Cog):
         """중복 취소를 막고 실제 Discord 해제에 실패하면 취소 완료로 기록하지 않는다."""
         self.require_guild(interaction)
         reason = clean_reason(reason)
-        await interaction.response.defer(ephemeral=True, thinking=True)
+        if not interaction.response.is_done():await interaction.response.defer(ephemeral=True, thinking=True)
         async with self.lock:
             action = select_one(db.cursor(), "moderation_actions", {"id": action_id})
             if not action:

@@ -65,7 +65,7 @@ def attempt_escape(db, request, user, guild_id, stamp, fugitive_role, citizen_ro
                 (user_id,escaped_at,last_check_at,next_check_at,fugitive_role_id,citizen_role_id)
                 VALUES (?,?,?,?,?,?)''', (user, stamp, stamp, stamp+HOUR, fugitive_role, citizen_role)).lastrowid
             for row in rows:
-                remaining = None if row['ends_at'] is None else row['ends_at']-stamp
+                remaining = None if row['ends_at'] is None else max(0, row['ends_at']-stamp)
                 cursor.execute('INSERT INTO prison_escape_sentences VALUES (?,?,?,?)', (escape_id,row['action_id'],remaining,row['ends_at']))
                 cursor.execute('UPDATE prison_sentences SET ends_at=NULL WHERE action_id=?', (row['action_id'],))
                 cursor.execute('UPDATE punishments SET expires_at=NULL WHERE id=(SELECT punishment_id FROM moderation_actions WHERE id=?)', (row['action_id'],))
@@ -82,9 +82,9 @@ def resume_sentences(cursor, escape, stamp, status='recaptured'):
         JOIN moderation_actions a ON a.id=p.action_id WHERE s.escape_id=? AND p.active=1
         AND a.is_revoked=0 AND a.is_false_positive=0''', (escape['id'],)).fetchall()
     for row in rows:
-        end = None if row['remaining_seconds'] is None else stamp+row['remaining_seconds']
+        end = None if row['remaining_seconds'] is None else stamp+max(0, row['remaining_seconds'])
         if end is not None and end >= 2**63:
-            raise ValueError('재개할 형기가 DB 시각 범위를 초과했습니다.')
+            raise ValueError('남은 형기가 처리 가능한 범위를 초과했습니다. 관리자에게 문의해주세요.')
         cursor.execute('UPDATE prison_sentences SET ends_at=? WHERE action_id=?', (end,row['action_id']))
         cursor.execute('UPDATE punishments SET expires_at=? WHERE id=(SELECT punishment_id FROM moderation_actions WHERE id=?)', (end,row['action_id']))
     cursor.execute('UPDATE prison_escapes SET status=?,captured_at=?,role_sync_pending=1 WHERE id=?', (status,stamp,escape['id']))

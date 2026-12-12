@@ -1,124 +1,48 @@
 {
   "enabled": true,
-  "schedule": {
-    "election_day": 2,
-    "notice_days_before": 10,
-    "registration_days_before": 10,
-    "registration_close_days_before": 7,
-    "debate_days_before": 3,
-    "campaign_end_days_before": 1,
-    "vote_start_hour": 0,
-    "vote_end_hour": 22,
-    "result_delay_minutes": 5,
-    "term_start_days_after": 1,
-    "runoff_hours": 24
+  "policy_status": "development_defaults",
+  "calendar": {
+    "mode": "monthly",
+    "timezone": "Asia/Seoul",
+    "day": 2,
+    "open_hour": 0,
+    "close_hour": 22,
+    "result_delay_seconds": 300
   },
-  "parties": {
-    "maximum": 5,
-    "minimum_founders": 2,
-    "founding_fee": 1000,
-    "rename_fee": 200,
-    "rename_cooldown_days": 7,
-    "dissolution_hours": 24,
-    "maintenance": 0
+  "registration_fee": {
+    "$nex": "elections.registration_fee"
   },
-  "candidate_min_citizenship_days": 7,
-  "voter_min_citizenship_days": 3,
-  "maximum_consecutive_terms": 3,
-  "fees": {
-    "president": 1000,
-    "parliament": 500,
-    "governor": 200
+  "candidate_days": 7,
+  "voter_days": 3,
+  "term_seconds": 2592000,
+  "retry_seconds": 86400,
+  "phases": {
+    "REGISTRATION": 259200,
+    "CAMPAIGN": 259200,
+    "DEBATE": 86400,
+    "SILENCE": 86400,
+    "VOTING": 79200,
+    "RESULT": 300
   },
-  "daily_salaries": {
-    "president": 300,
-    "vice_president": 200,
-    "speaker": 250,
-    "deputy_speaker": 150,
-    "governor": 100
+  "revolution": {
+    "fee": {
+      "$nex": "elections.revolution.fee"
+    },
+    "duration": 86400,
+    "cooldown": 604800,
+    "chance_per_person_bps": 10
+  },
+  "debate": {
+    "bridge_path": "data/election_debate.db",
+    "speaking_seconds": 120
   },
   "advertising": {
-    "voice_price_per_hour": 50,
+    "voice_price_per_hour": {
+      "$nex": "elections.advertising.voice_price_per_hour"
+    },
     "message_interval": 100,
     "campaign_images": {},
     "public_service_images": [],
     "ordinary_folder": "AD"
-  },
-  "debate": {
-    "mode": "shared_voice_channel",
-    "speaking_seconds": null,
-    "voice_channel_id": "",
-    "tts_chat_channel_id": "",
-    "bridge_path": "data/election_debate.db"
-  },
-  "channels": {
-    "ballot": "",
-    "campaign": "",
-    "advertising_category": ""
-  },
-  "roles": {
-    "president": "",
-    "vice_president": "",
-    "speaker": "",
-    "deputy_speaker": "",
-    "governors": {
-      "1": "",
-      "2": "",
-      "3": "",
-      "4": "",
-      "5": "",
-      "6": "",
-      "7": "",
-      "8": "",
-      "9": "",
-      "10": ""
-    }
-  },
-  "penalties": {
-    "out_of_period": {
-      "first_fine": 200,
-      "repeat_fine": 500,
-      "disqualification_at": 3
-    },
-    "unsolicited_dm": {
-      "fine": 500,
-      "repeat_fine": 1000,
-      "repeat_ban_months": 1,
-      "report_reward": 100
-    },
-    "campaign_spam": {
-      "repeat_fine": 200,
-      "repeat_timeout_seconds": 3600
-    },
-    "intentional_falsehood": {
-      "fine": 1000,
-      "serious_ban_months": 2
-    },
-    "bribery": {
-      "fine": 2000,
-      "ban_months": 3
-    },
-    "vote_abuse": {
-      "fine": 1500,
-      "ban_months": 2
-    },
-    "ballot_disclosure": {
-      "fine": 2000,
-      "ban_months": 3
-    },
-    "result_manipulation": {
-      "fine": 5000,
-      "ban_months": 6
-    },
-    "registration_fraud": {
-      "fine": 1000,
-      "ban_months": 2
-    },
-    "party_fraud": {
-      "fine": 1500
-    },
-    "false_report": {
-      "fine": 500
-    }
   }
 }

@@ -28,8 +28,8 @@ def shorten_sentence(db, request_id, user_id, guild_id, now):
         for row in rows:
             end = max(now, row['ends_at'] - 5)
             cursor.execute('UPDATE prison_sentences SET ends_at=?,active=? WHERE action_id=?', (end, int(end > now), row['action_id']))
-            cursor.execute('UPDATE moderation_actions SET timeout_seconds=? WHERE id=?', (end - now, row['action_id']))
-            cursor.execute('UPDATE punishments SET duration=?,expires_at=? WHERE id=(SELECT punishment_id FROM moderation_actions WHERE id=?)', (end - now, end, row['action_id']))
+            cursor.execute('UPDATE moderation_actions SET timeout_seconds=? WHERE id=?', (max(0, end - row['started_at']), row['action_id']))
+            cursor.execute('UPDATE punishments SET duration=?,expires_at=? WHERE id=(SELECT punishment_id FROM moderation_actions WHERE id=?)', (max(0, end - row['started_at']), end, row['action_id']))
         result = {'reduced': min(5, old_end - now), 'ends_at': max(now, old_end - 5)}
         cursor.execute('UPDATE prison_states SET next_run=0 WHERE user_id=?', (user_id,))
         cursor.execute('INSERT INTO prison_button_requests VALUES (?,?,?,?)', (request_id, user_id, json.dumps(result), now))

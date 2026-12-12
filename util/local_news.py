@@ -76,7 +76,7 @@ def resolve_department(cursor, user_id, role_ids=()):
 def queue_punishment_news(cursor, action, event, result, stamp):
     """성공한 제재만 익명 기사로 예약하고 취소된 미게시 기사는 게시하지 않는다."""
     if event == "집행 완료":
-        if action["sanction_status"] != "success" or action["punishment_type"] not in ("warn", "timeout", "ban", "fine"):
+        if action["sanction_status"] != "success" or action["punishment_type"] not in ("warn", "timeout", "ban", "fine", "confiscate"):
             return
         if action.get("is_revoked") or action["is_false_positive"]:
             return
@@ -118,11 +118,12 @@ def build_news_embed(department_id, payload, corrected=False):
         category = "📝 정정"
     else:
         headings = {"warn": "서버 규정 관련 경고", "timeout": "서버 규정에 따른 활동 제한",
-                    "ban": "서버 규정에 따른 영구 추방", "fine": "서버 규정에 따른 벌금 부과"}
+                    "ban": "서버 규정에 따른 영구 추방", "fine": "서버 규정에 따른 벌금 부과", "confiscate":"서버 규정에 따른 재산몰수"}
         outcomes = {"warn": "해당 시민에게 경고가 전달되었습니다.",
                     "timeout": "해당 시민에게 일정 기간 서버 활동 제한이 적용되었습니다.",
                     "ban": "해당 시민에 대한 서버 영구 추방(BAN)이 집행되었습니다.",
-                    "fine": "해당 시민에게 벌금이 부과되었습니다. 징수된 Nex는 소각되며 부족분은 미납으로 기록됩니다."}
+                    "fine": "해당 시민에게 벌금이 부과되었습니다. 납부한 금액을 제외한 나머지는 미납으로 처리됩니다.",
+                    "confiscate":"해당 시민의 계좌에 보유된 Nex 전액이 몰수되었습니다."}
         title = f"{region} 시민, {headings[payload['kind']]}"
         process = "관리자에 의해" if payload["source"] == "manual" else "서버의 자동 관리 정책에 따라"
         content = f"{region} 지역에서 서버 규정에 따른 관리 조치가 이루어졌습니다.\n\n{process} {outcomes[payload['kind']]}"

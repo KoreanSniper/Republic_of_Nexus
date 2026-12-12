@@ -8,6 +8,15 @@ import sys
 import threading
 from pathlib import Path
 import dotenv
+# 운영·주식 전용 실행기가 같은 토큰으로 동시에 접속하지 않게 한다.
+if __name__ == '__main__':
+    os.chdir(Path(__file__).resolve().parent)
+    import atexit
+    from util.bot_instance_lock import NexusInstanceLock
+    _gateway_lock = NexusInstanceLock()
+    _gateway_lock.__enter__()
+    atexit.register(_gateway_lock.__exit__,None,None,None)
+
 from util.public_config import load_public_config
 from util.config_discovery import auto_configure
 from util.db_setup import *
@@ -40,6 +49,8 @@ class NexusBot(commands.Bot):
         self.public_config = PUBLIC_CONFIG.copy()
         self._startup_lock = asyncio.Lock()
         self._startup_done = False
+        from util.system_runtime import install_interaction_guard
+        install_interaction_guard(self)
         self.apply_public_settings()
 
     def apply_public_settings(self):
@@ -156,41 +167,58 @@ class NexusBot(commands.Bot):
             await self.load_extension("cogs.regions")
         if "cogs.archived_goods" not in self.extensions:
             await self.load_extension("cogs.archived_goods")
-        if "cogs.parties" not in self.extensions:
-            await self.load_extension("cogs.parties")
-        if "cogs.election_candidates" not in self.extensions:
-            await self.load_extension("cogs.election_candidates")
-        if "cogs.election_runtime" not in self.extensions:
-            await self.load_extension("cogs.election_runtime")
-        if "cogs.election_voting" not in self.extensions:
-            await self.load_extension("cogs.election_voting")
-        if "cogs.election_results" not in self.extensions:
-            await self.load_extension("cogs.election_results")
-        if "cogs.election_advertising" not in self.extensions:
-            await self.load_extension("cogs.election_advertising")
-        if "cogs.election_debate" not in self.extensions:
-            await self.load_extension("cogs.election_debate")
-        if "cogs.election_law" not in self.extensions:
-            await self.load_extension("cogs.election_law")
-        if "cogs.election_public_records" not in self.extensions:
-            await self.load_extension("cogs.election_public_records")
+        if "cogs.stock_market" not in self.extensions:
+            await self.load_extension("cogs.stock_market")
         if "cogs.state_shops" not in self.extensions:
             await self.load_extension("cogs.state_shops")
         if "cogs.population_stats" not in self.extensions:
             await self.load_extension("cogs.population_stats")
+        if "cogs.server_information" not in self.extensions:
+            await self.load_extension("cogs.server_information")
         if "cogs.member_notices" not in self.extensions:
             await self.load_extension("cogs.member_notices")
         if "cogs.tickets" not in self.extensions:
             await self.load_extension("cogs.tickets")
         if "cogs.nation" not in self.extensions:
             await self.load_extension("cogs.nation")
+        if "cogs.national_calendar" not in self.extensions:
+            await self.load_extension("cogs.national_calendar")
+        if "cogs.work" not in self.extensions:
+            await self.load_extension("cogs.work")
+        if "cogs.political_games" not in self.extensions:
+            await self.load_extension("cogs.political_games")
+        if "cogs.advertising" not in self.extensions:
+            await self.load_extension("cogs.advertising")
+        if "cogs.profiles" not in self.extensions:
+            await self.load_extension("cogs.profiles")
+        if "cogs.quotes" not in self.extensions:
+            await self.load_extension("cogs.quotes")
+        if "cogs.content" not in self.extensions:
+            await self.load_extension("cogs.content")
+        if "cogs.message_builder" not in self.extensions:
+            await self.load_extension("cogs.message_builder")
+        if "cogs.events" not in self.extensions:
+            await self.load_extension("cogs.events")
+        if "cogs.random_boxes" not in self.extensions:
+            await self.load_extension("cogs.random_boxes")
+        if "cogs.system" not in self.extensions:
+            await self.load_extension("cogs.system")
         if "cogs.official_commands" in self.extensions:
             await self.unload_extension("cogs.official_commands")
         self.tree.clear_commands(guild=None)
         self.tree.clear_commands(guild=self.target_guild)
         await self.tree.sync()
         await self.load_extension("cogs.official_commands")
+        from util.command_guide import apply_command_guide
+        apply_command_guide(self.tree,self.target_guild)
         await self.tree.sync(guild=self.target_guild)
+
+    async def on_error(self,event,*args,**kwargs):
+        """서버 이벤트의 미처리 오류를 공통 추적 번호와 운영 로그로 남긴다."""
+        from util.system_runtime import record_error
+        error=sys.exc_info()[1] or RuntimeError('이벤트 처리 오류')
+        if self.get_cog('System'):record_error(db,'event.'+event,error)
+        else:logging.getLogger(__name__).exception('이벤트 처리 오류: %s',event)
 
     async def on_ready(self):
         """접속 상태를 기록하고 기존 규칙 메시지를 초기화한다."""

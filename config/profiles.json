@@ -1,0 +1,155 @@
+{
+  "version": 2,
+  "renderer_version": 3,
+  "width": 1200,
+  "bio_limit": 300,
+  "cache_seconds": 60,
+  "cache_entries": 32,
+  "cache_bytes": 33554432,
+  "render_concurrency": 2,
+  "max_pending_renders": 8,
+  "download_timeout": 8,
+  "avatar_max_bytes": 2097152,
+  "asset_max_bytes": 16777216,
+  "asset_max_pixels": 16000000,
+  "design": {
+    "header_height": 330,
+    "minimum_height": 700,
+    "image_overlay": 0.18,
+    "experience_color": "#BD83FF"
+  },
+  "fonts": [
+    "asset/profiles/fonts/NotoSansKR.ttf",
+    "asset/profiles/fonts/NotoEmoji.ttf",
+    "asset/profiles/fonts/NotoSansSymbols2.ttf"
+  ],
+  "default_visible_fields": [
+    "bio",
+    "featured_title",
+    "residence",
+    "citizenship",
+    "interests",
+    "work",
+    "attendance_streak",
+    "attendance_total",
+    "rank_roles",
+    "featured_collectibles",
+    "limited_titles",
+    "collectible_count",
+    "xp"
+  ],
+  "defaults": {
+    "background_id": "midnight-gradient",
+    "border_id": "classic",
+    "theme_id": "nexus",
+    "background_color": null,
+    "accent_color": null,
+    "text_color": null,
+    "card_color": null
+  },
+  "assets": [
+    {
+      "id": "solid",
+      "name": "단색",
+      "kind": "background",
+      "mode": "solid",
+      "image_path": null,
+      "requires": []
+    },
+    {
+      "id": "midnight-gradient",
+      "name": "겨울 왕궁",
+      "kind": "background",
+      "mode": "image",
+      "image_path": "asset/profiles/backgrounds/winter-palace.png",
+      "requires": []
+    },
+    {
+      "id": "aurora-gradient",
+      "name": "별빛 그라데이션",
+      "kind": "background",
+      "mode": "gradient",
+      "image_path": null,
+      "requires": []
+    },
+    {
+      "id": "republic-map",
+      "name": "공화국 지도",
+      "kind": "background",
+      "mode": "image",
+      "image_path": "asset/terrain_map.png",
+      "requires": []
+    },
+    {
+      "id": "classic",
+      "name": "기본 테두리",
+      "kind": "border",
+      "mode": "classic",
+      "image_path": null,
+      "requires": []
+    },
+    {
+      "id": "metal",
+      "name": "금속 테두리",
+      "kind": "border",
+      "mode": "metal",
+      "image_path": null,
+      "requires": []
+    },
+    {
+      "id": "gold",
+      "name": "황금 테두리",
+      "kind": "border",
+      "mode": "gold",
+      "image_path": null,
+      "requires": []
+    },
+    {
+      "id": "neon",
+      "name": "네온 테두리",
+      "kind": "border",
+      "mode": "neon",
+      "image_path": null,
+      "requires": []
+    },
+    {
+      "id": "nexus",
+      "name": "넥서스",
+      "kind": "theme",
+      "image_path": null,
+      "requires": [],
+      "colors": {
+        "background": "#111827",
+        "accent": "#D4AF37",
+        "text": "#F7FAFF",
+        "card": "#1C2940"
+      }
+    },
+    {
+      "id": "aurora",
+      "name": "오로라",
+      "kind": "theme",
+      "image_path": null,
+      "requires": [],
+      "colors": {
+        "background": "#101D2B",
+        "accent": "#70E6CF",
+        "text": "#EFFCF9",
+        "card": "#183642"
+      }
+    },
+    {
+      "id": "rose",
+      "name": "로즈",
+      "kind": "theme",
+      "image_path": null,
+      "requires": [],
+      "colors": {
+        "background": "#24192D",
+        "accent": "#F0A9CD",
+        "text": "#FFF5FA",
+        "card": "#3A2941"
+      }
+    }
+  ]
+}

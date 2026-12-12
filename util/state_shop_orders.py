@@ -3,7 +3,7 @@
 import json
 import uuid
 
-from util.economy import active_account,move_money
+from util.economy import active_account,move_money,next_midnight
 from util.moderation import transaction,audit_change
 from util.civic_runtime import execution_pending,has_active_prison_sentence
 from util.state_shops import products,period_key,next_rotation
@@ -38,8 +38,10 @@ def product_snapshot(config,region,category,ident,stamp):
     if item is None or not item.get('role_id') or type(item.get('price')) is not int or item['price']<=0:
         raise ValueError('현재 판매하지 않거나 역할·가격 설정이 끝나지 않은 상품입니다.')
     return dict(region=region,category=category,product_id=ident,name=item['name'],role_id=int(item['role_id']),price=item['price'],
-        period=period_key(config,stamp) if category=='limited' else None,
-        period_end=next_rotation(config,stamp) if category=='limited' else None)
+        period=period_key(config,stamp) if category=='limited' else config.get('_holiday_day') if category=='holiday' else None,
+        period_end=next_rotation(config,stamp) if category=='limited' else next_midnight(stamp) if category=='holiday' else None,
+        pricing_day=config.get('_holiday_day'),market_price=item.get('market_price',item['price']),
+        discount_percent=item.get('discount_percent',0))
 
 
 def order_row(db,ident,user=None):

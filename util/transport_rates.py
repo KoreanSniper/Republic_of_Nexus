@@ -19,6 +19,8 @@ def decimal_number(value, label, positive=False):
 
 def prepare_rates(payload):
     """지역 순서·거리 행렬·지형·요금 및 시간 상수의 완전성을 검증한다."""
+    from util.config_values import resolve_config
+    payload=resolve_config(payload)
     if not isinstance(payload, dict):
         raise ValueError("거리 요금표는 JSON 객체여야 합니다.")
     policy = payload.get("calculation")

@@ -1,10 +1,12 @@
 """민원·신고 접수 메뉴와 비공개 대화 채널·삭제 예약을 관리한다."""
 
 import asyncio
+import json
 import logging
 import time
 
 import discord
+from discord import app_commands
 from discord.ext import commands, tasks
 
 from util.civic_runtime import ensure_panel
@@ -12,6 +14,31 @@ from util.tickets import (intake_embed, migrate_tickets, ticket_config, ticket_e
                           ticket_overwrites, ticket_staff)
 
 LOGGER = logging.getLogger(__name__)
+
+
+class ReportModal(discord.ui.Modal):
+    """우클릭으로 선택한 대상을 고정하고 신고 사유를 입력받는다."""
+
+    def __init__(self,cog,interaction,target):
+        """신고자·대상·요청 번호를 입력값과 별도로 보관한다."""
+        super().__init__(title='메시지 신고' if target['source']=='message' else '사용자 신고',timeout=600)
+        self.cog,self.user,self.guild,self.request=cog,interaction.user.id,interaction.guild_id,str(interaction.id)
+        self.target=dict(target)
+        self.kind=discord.ui.TextInput(label='신고 유형',placeholder='예: 채팅 규칙 위반, 욕설 및 비방, 사기 및 부정 거래',max_length=90)
+        self.description=discord.ui.TextInput(label='신고 설명',placeholder='발생한 일과 신고 이유를 자세히 적어주세요.',style=discord.TextStyle.paragraph,max_length=1500)
+        self.evidence=discord.ui.TextInput(label='추가 증거·참고 자료 (선택)',placeholder='관련 메시지 링크 등. 스크린샷은 접수 후 전용 채널에 올릴 수 있습니다.',style=discord.TextStyle.paragraph,max_length=800,required=False)
+        self.add_item(self.kind);self.add_item(self.description);self.add_item(self.evidence)
+
+    async def on_submit(self,interaction):
+        """대상 위조나 다른 사용자의 제출을 막고 기존 접수 흐름에 연결한다."""
+        if interaction.user.id!=self.user or interaction.guild_id!=self.guild:
+            raise ValueError('신고 창을 연 사용자만 접수할 수 있습니다.')
+        await self.cog.submit_report(interaction,self.request,self.target,str(self.kind),str(self.description),str(self.evidence))
+
+    async def on_error(self,interaction,error):
+        """처리 실패를 신고자에게만 안내하고 내부 예외는 운영 로그에 남긴다."""
+        if not isinstance(error,ValueError):LOGGER.error('우클릭 신고 접수 실패',exc_info=(type(error),error,error.__traceback__))
+        await explain(interaction,error)
 
 
 class TicketKinds(discord.ui.Select):
@@ -81,6 +108,8 @@ class Tickets(commands.Cog):
         self.intake_view = IntakeView(self)
         self.delete_view = DeleteTicketView(self)
         self.panel_ready = False
+        self.report_message_menu=app_commands.ContextMenu(name='메시지 신고',callback=self.report_message)
+        self.report_user_menu=app_commands.ContextMenu(name='사용자 신고',callback=self.report_user)
 
     async def cog_load(self):
         """과거에 보낸 메뉴·삭제 버튼을 로그인 전에 복원한다."""
@@ -115,6 +144,69 @@ class Tickets(commands.Cog):
         if any(role is None or role.is_default() for role in roles):
             raise ValueError("TICKET_ADMIN_ROLE_IDS의 관리자 역할을 확인하세요.")
         return roles
+
+    def require_report_ready(self,interaction):
+        """신고 창을 열기 전 단일 서버·접수 카테고리·관리자 설정을 확인한다."""
+        self.require_member(interaction)
+        if not isinstance(interaction.guild.get_channel(self.config['category']),discord.CategoryChannel):
+            raise ValueError('신고 접수처가 아직 준비되지 않았습니다. 관리자에게 문의해주세요.')
+        try:self.staff_roles(interaction.guild)
+        except ValueError:raise ValueError('신고 담당자 설정을 확인할 수 없습니다. 관리자에게 문의해주세요.') from None
+
+    @app_commands.guild_only()
+    async def report_message(self,interaction:discord.Interaction,message:discord.Message):
+        """메시지 우클릭 앱 메뉴에서 대상 메시지와 작성자를 함께 보존한다."""
+        try:
+            self.require_report_ready(interaction)
+            if message.guild is None or message.guild.id!=interaction.guild_id:
+                raise ValueError('현재 서버의 메시지만 신고할 수 있습니다.')
+            permissions=message.channel.permissions_for(interaction.user)
+            if not permissions.view_channel or not permissions.read_message_history:
+                raise ValueError('열람할 수 있는 메시지만 신고할 수 있습니다.')
+            target=dict(source='message',target_id=message.author.id,target_name=str(message.author),
+                message_id=message.id,channel_id=message.channel.id,message_url=message.jump_url,
+                content=message.content[:4000],attachments=[f'{item.filename}: {item.url}' for item in message.attachments[:10]])
+            await interaction.response.send_modal(ReportModal(self,interaction,target))
+        except Exception as error:await explain(interaction,error)
+
+    @app_commands.guild_only()
+    async def report_user(self,interaction:discord.Interaction,member:discord.Member):
+        """사용자 우클릭 앱 메뉴에서 선택한 사용자를 신고 대상으로 고정한다."""
+        try:
+            self.require_report_ready(interaction)
+            if member.guild.id!=interaction.guild_id:raise ValueError('현재 서버의 사용자만 신고할 수 있습니다.')
+            await interaction.response.send_modal(ReportModal(self,interaction,dict(source='user',target_id=member.id,target_name=str(member))))
+        except Exception as error:await explain(interaction,error)
+
+    async def submit_report(self,interaction,request,target,kind,description,evidence):
+        """신고 내용을 먼저 저장해 재시작 복구와 동일 제출 중복 방지를 유지한다."""
+        self.require_report_ready(interaction)
+        kind,description,evidence=kind.strip(),description.strip(),evidence.strip()
+        if not 1<=len(kind)<=90 or not 1<=len(description)<=1500 or len(evidence)>800:
+            raise ValueError('신고 유형과 설명을 입력하고 글자 수 제한을 확인해주세요.')
+        if target['source']=='message':
+            channel=interaction.guild.get_channel_or_thread(target['channel_id'])
+            if channel is not None:
+                permissions=channel.permissions_for(interaction.user)
+                if not permissions.view_channel or not permissions.read_message_history:
+                    raise ValueError('현재 해당 메시지를 열람할 수 없어 신고를 접수하지 못했습니다.')
+        await interaction.response.defer(ephemeral=True,thinking=True)
+        report=dict(target,description=description,evidence=evidence,submitted_at=int(time.time()))
+        configured=next((item for item in self.config['types'] if item['kind']=='신고' and item['name']==kind),None)
+        value=configured['value'] if configured else 'context-report'
+        async with self.lock:
+            with self.db:
+                self.db.execute('''INSERT OR IGNORE INTO service_tickets
+                    (guild_id,request_id,opener_id,kind,type_value,type_name,created_at,report_json)
+                    VALUES (?,?,?,?,?,?,?,?)''',(interaction.guild_id,request,interaction.user.id,'신고',value,kind,
+                        report['submitted_at'],json.dumps(report,ensure_ascii=False)))
+            row=self.db.execute('SELECT * FROM service_tickets WHERE request_id=?',(request,)).fetchone()
+            if row['opener_id']!=interaction.user.id or row['guild_id']!=interaction.guild_id:
+                raise ValueError('신고 접수 정보를 다시 확인해주세요.')
+            if row['status'] in ('closing','closed'):raise ValueError('이미 종료된 신고입니다.')
+            channel=await self.provision(interaction.guild,row)
+        await interaction.followup.send(f"신고 #{row['id']:06d}가 접수되었습니다. {channel.mention}에서 추가 자료를 남길 수 있습니다.",
+            ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
 
     async def create_ticket(self, interaction, value):
         """같은 상호작용의 재요청을 보존된 접수번호에 연결한다."""
@@ -260,7 +352,7 @@ class Tickets(commands.Cog):
 
 
 async def setup(bot):
-    """공식 슬래시 명령을 추가하지 않고 공개 접수 View를 연결한다."""
+    """기존 접수 View와 공식 명령 등록에서 연결할 우클릭 신고 메뉴를 준비한다."""
     from util.db_setup import db
     migrate_tickets(db)
     await bot.add_cog(Tickets(bot, db, ticket_config(bot.public_config)))

@@ -13,9 +13,8 @@ class Store:
 
     def __init__(self, path):
         """필요한 테이블만 생성하고 비정상 종료된 음성 세션을 마지막 관측 시각으로 마감한다."""
-        self.db = sqlite3.connect(path)
-        self.db.row_factory = sqlite3.Row
-        self.db.execute("PRAGMA journal_mode=WAL")
+        from util.database_runtime import open_database
+        self.db=open_database(path)
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS queue(id INTEGER PRIMARY KEY,guild_id INTEGER NOT NULL,title TEXT NOT NULL,path TEXT NOT NULL,duration REAL NOT NULL,position INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS state(guild_id INTEGER PRIMARY KEY,status TEXT NOT NULL DEFAULT 'stopped',repeat_mode TEXT NOT NULL DEFAULT 'none',offset REAL NOT NULL DEFAULT 0,current_id INTEGER);
@@ -30,6 +29,10 @@ class Store:
             CREATE TABLE IF NOT EXISTS radio_tracks(id INTEGER PRIMARY KEY,guild_id INTEGER NOT NULL,digest TEXT NOT NULL,title TEXT NOT NULL,path TEXT NOT NULL,duration REAL NOT NULL CHECK(duration>0),registered_at REAL NOT NULL,UNIQUE(guild_id,digest));
             CREATE TABLE IF NOT EXISTS radio_programs(guild_id INTEGER NOT NULL,starts_at REAL NOT NULL,playlist TEXT NOT NULL,PRIMARY KEY(guild_id,starts_at));
         """)
+        from util.database_runtime import migrate_namespace
+        migrate_namespace(self.db,'orbit',[(1,'음성 통계·대기열 인덱스',[
+            'CREATE INDEX IF NOT EXISTS orbit_queue_position ON queue(guild_id,position)',
+            'CREATE INDEX IF NOT EXISTS orbit_voice_history ON voice_intervals(guild_id,user_id,started)'])])
         with self.db:
             if "volume" not in {row["name"] for row in self.db.execute("PRAGMA table_info(state)")}:
                 self.db.execute("ALTER TABLE state ADD COLUMN volume INTEGER NOT NULL DEFAULT 100 CHECK(volume BETWEEN 0 AND 100)")

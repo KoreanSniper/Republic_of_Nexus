@@ -20,6 +20,11 @@ LOGGER = logging.getLogger(__name__)
 class OrbitTree(app_commands.CommandTree):
     """명령어 오류를 ORBIT의 비공개 안내로 통합한다."""
 
+    async def interaction_check(self,interaction):
+        """명령 채널 제한 없이 지정 서버만 허용한다."""
+        from util.system_runtime import allow_interaction
+        return await allow_interaction(self.client,interaction)
+
     async def on_error(self, interaction, error):
         """명령어 콜백 예외의 실제 원인을 공통 안내기로 전달한다."""
         await self.client.explain(interaction,getattr(error,"original",error))
@@ -39,6 +44,8 @@ class OrbitBot(commands.Bot):
         if config.get("temp_channel_id"):
             self.temp_channel_ids.add(config["temp_channel_id"])
         self.target_guild = discord.Object(id=config["guild_id"])
+        from util.system_runtime import install_interaction_guard
+        install_interaction_guard(self)
         self.engine = Engine(self,store,media,radio)
         self.room_locks = {}
         self.initialized = False
@@ -84,6 +91,8 @@ class OrbitBot(commands.Bot):
                 self.add_view(SoundPanel(self,owner,page))
         for row in self.store.rows("SELECT channel_id FROM rooms"):
             self.add_view(RoomPanel(self,row["channel_id"]))
+        from util.command_guide import apply_command_guide
+        apply_command_guide(self.tree,self.target_guild)
         await self.tree.sync(guild=self.target_guild)
 
     def require_member(self, interaction):

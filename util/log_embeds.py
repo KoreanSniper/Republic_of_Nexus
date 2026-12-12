@@ -58,7 +58,7 @@ def punishment_embed(action, payload, author):
     """집행·변경·실패를 구분하면서 사용자 처벌 로그 양식을 적용한다."""
     names = {"warn": "경고", "fine": "벌금", "timeout": "감옥", "ban": "처형", "review": "관리자 검토", "deferred": "벌금 연동 대기", "invalid": "정책 오류", "confiscate": "재산몰수"}
     kind = names.get(action['punishment_type'], action['punishment_type'])
-    colors = {"경고": 0xFFA500, "벌금": 0xFF6600, "감옥": 0xFF2200, "처형": 0xCC0000}
+    colors = {"경고": 0xFFA500, "벌금": 0xFF6600, "감옥": 0xFF2200, "처형": 0xCC0000, "재산몰수":0xC0392B}
     event, result = payload['event'], payload['result']
     successful = result in {"success", "partial"} and action.get('sanction_status') in {"success", "partial"}
     title = f"⚖️ 처벌 집행 로그 | {kind}" if event == '집행 완료' and successful else f"⚖️ {event} 로그 | {kind}"
@@ -76,6 +76,8 @@ def punishment_embed(action, payload, author):
         detail = action['warning_message']
     elif kind == '벌금':
         detail = f"{action.get('fine_amount', 0):,} Nex · 납부 {action.get('fine_paid', 0):,} Nex · 미납 {action.get('fine_due', 0):,} Nex"
+    elif kind == '재산몰수':
+        detail=f"보유 Nex 전액 몰수 · {action.get('confiscated_amount',0):,} Nex"
     elif kind == '감옥':
         detail = '무기징역' if action.get('timeout_seconds') == -1 else f"{action.get('timeout_seconds', 0):,}초"
     elif kind == '처형':

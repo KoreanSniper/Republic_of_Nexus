@@ -224,131 +224,24 @@ create_table(cursor, "travel_history", {
 })
 #--정치/선거--
 # 정당 정보
-create_table(cursor, "parties", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "name": "TEXT NOT NULL UNIQUE",
-    "short_name": "TEXT NOT NULL UNIQUE",
-    "leader_id": "INTEGER NOT NULL REFERENCES citizens(user_id)",
-    "description": "TEXT",
-    "color": "TEXT NOT NULL",
-    "emoji": "TEXT",
-    "balance": "INTEGER NOT NULL DEFAULT 0 CHECK(balance >= 0)",
-    "role_id": "INTEGER",
-    "created_at": "INTEGER NOT NULL",
-    "is_active": "INTEGER NOT NULL DEFAULT 1"
-})
 
 # 정당 소속 시민
-create_table(cursor, "party_members", {
-    "user_id": "INTEGER PRIMARY KEY REFERENCES citizens(user_id)",
-    "party_id": "INTEGER NOT NULL REFERENCES parties(id)",
-    "position": "TEXT NOT NULL DEFAULT '당원'",
-    "joined_at": "INTEGER NOT NULL"
-})
 
 # 선거 정보
-create_table(cursor, "elections", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "name": "TEXT NOT NULL",
-    "election_type": "TEXT NOT NULL",
-    "department": "INTEGER REFERENCES departments(id)",
-    "campaign_start": "INTEGER NOT NULL",
-    "early_vote_start": "INTEGER NOT NULL",
-    "vote_start": "INTEGER NOT NULL",
-    "vote_end": "INTEGER NOT NULL",
-    "status": "TEXT NOT NULL DEFAULT 'scheduled'",
-    "winner_id": "INTEGER REFERENCES citizens(user_id)",
-    "message_id": "INTEGER",
-    "created_at": "INTEGER NOT NULL"
-})
 
 # 선거 후보자
-create_table(cursor, "candidates", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "election_id": "INTEGER NOT NULL REFERENCES elections(id)",
-    "user_id": "INTEGER NOT NULL REFERENCES citizens(user_id)",
-    "party_id": "INTEGER REFERENCES parties(id)",
-    "candidate_number": "INTEGER NOT NULL",
-    "department": "INTEGER REFERENCES departments(id)",
-    "pledges": "TEXT",
-    "registered_at": "INTEGER NOT NULL",
-    "is_active": "INTEGER NOT NULL DEFAULT 1"
-})
 
 # 투표 기록 (외부 공개 금지)
-create_table(cursor, "votes", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "election_id": "INTEGER NOT NULL REFERENCES elections(id)",
-    "voter_id": "INTEGER NOT NULL REFERENCES citizens(user_id)",
-    "candidate_id": "INTEGER NOT NULL REFERENCES candidates(id)",
-    "department": "INTEGER NOT NULL REFERENCES departments(id)",
-    "is_early_vote": "INTEGER NOT NULL DEFAULT 0",
-    "voted_at": "INTEGER NOT NULL"
-})
 
 # 선거 개표 결과
-create_table(cursor, "election_results", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "election_id": "INTEGER NOT NULL REFERENCES elections(id)",
-    "candidate_id": "INTEGER NOT NULL REFERENCES candidates(id)",
-    "department": "INTEGER REFERENCES departments(id)",
-    "vote_count": "INTEGER NOT NULL DEFAULT 0",
-    "vote_percentage": "REAL NOT NULL DEFAULT 0",
-    "is_winner": "INTEGER NOT NULL DEFAULT 0",
-    "counted_at": "INTEGER NOT NULL"
-})
 
 # 대통령, 국회의원 등 국가 직책
-create_table(cursor, "officials", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "user_id": "INTEGER NOT NULL REFERENCES citizens(user_id)",
-    "position": "TEXT NOT NULL",
-    "department": "INTEGER REFERENCES departments(id)",
-    "role_id": "INTEGER",
-    "salary": "INTEGER NOT NULL DEFAULT 0",
-    "appointed_by": "INTEGER",
-    "term_start": "INTEGER NOT NULL",
-    "term_end": "INTEGER",
-    "last_salary": "INTEGER",
-    "is_active": "INTEGER NOT NULL DEFAULT 1"
-})
 
 # 국회 법률안
-create_table(cursor, "bills", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "author_id": "INTEGER NOT NULL REFERENCES citizens(user_id)",
-    "title": "TEXT NOT NULL",
-    "content": "TEXT NOT NULL",
-    "description": "TEXT",
-    "status": "TEXT NOT NULL DEFAULT 'pending'",
-    "vote_start": "INTEGER",
-    "vote_end": "INTEGER",
-    "created_at": "INTEGER NOT NULL",
-    "message_id": "INTEGER"
-})
 
 # 법률안에 대한 국회의원 투표
-create_table(cursor, "bill_votes", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "bill_id": "INTEGER NOT NULL REFERENCES bills(id)",
-    "voter_id": "INTEGER NOT NULL REFERENCES citizens(user_id)",
-    "vote": "INTEGER NOT NULL CHECK(vote IN (-1, 0, 1))",
-    "voted_at": "INTEGER NOT NULL"
-})
 
 # 시행 중인 국가 법률
-create_table(cursor, "laws", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "bill_id": "INTEGER REFERENCES bills(id)",
-    "law_number": "TEXT NOT NULL UNIQUE",
-    "title": "TEXT NOT NULL",
-    "content": "TEXT NOT NULL",
-    "law_type": "TEXT NOT NULL",
-    "created_at": "INTEGER NOT NULL",
-    "effective_at": "INTEGER NOT NULL",
-    "updated_at": "INTEGER",
-    "is_active": "INTEGER NOT NULL DEFAULT 1"
-})
 #--치안/관리--
 # 서버 규칙 및 페이지별 임베드 내용
 create_table(cursor, "rules", {
@@ -408,18 +301,6 @@ create_table(cursor, "reports", {
 })
 
 # 처벌에 대한 이의제기
-create_table(cursor, "appeals", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "punishment_id": "INTEGER NOT NULL REFERENCES punishments(id)",
-    "user_id": "INTEGER NOT NULL",
-    "reason": "TEXT NOT NULL",
-    "evidence": "TEXT",
-    "status": "TEXT NOT NULL DEFAULT 'pending'",
-    "reviewed_by": "INTEGER",
-    "result": "TEXT",
-    "created_at": "INTEGER NOT NULL",
-    "reviewed_at": "INTEGER"
-})
 
 # 관리자 직급별 권한
 create_table(cursor, "admin_permissions", {
@@ -440,53 +321,12 @@ create_table(cursor, "admin_permissions", {
 })
 #--시위/혁명/운동--
 # 시위 정보
-create_table(cursor, "protests", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "creator_id": "INTEGER NOT NULL REFERENCES citizens(user_id)",
-    "name": "TEXT NOT NULL",
-    "description": "TEXT NOT NULL",
-    "department": "INTEGER REFERENCES departments(id)",
-    "demands": "TEXT",
-    "status": "TEXT NOT NULL DEFAULT 'active'",
-    "message_id": "INTEGER",
-    "created_at": "INTEGER NOT NULL",
-    "ended_at": "INTEGER"
-})
 
 # 시위 참가자
-create_table(cursor, "protest_members", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "protest_id": "INTEGER NOT NULL REFERENCES protests(id)",
-    "user_id": "INTEGER NOT NULL REFERENCES citizens(user_id)",
-    "joined_at": "INTEGER NOT NULL"
-})
 
 # 가상 혁명 이벤트 정보
-create_table(cursor, "revolutions", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "creator_id": "INTEGER NOT NULL REFERENCES citizens(user_id)",
-    "republic_id": "INTEGER NOT NULL REFERENCES republics(id)",
-    "name": "TEXT NOT NULL",
-    "description": "TEXT",
-    "participant_count": "INTEGER NOT NULL DEFAULT 0",
-    "success_rate": "REAL NOT NULL DEFAULT 0 CHECK(success_rate BETWEEN 0 AND 100)",
-    "random_result": "REAL",
-    "status": "TEXT NOT NULL DEFAULT 'recruiting'",
-    "confiscated_total": "INTEGER NOT NULL DEFAULT 0",
-    "message_id": "INTEGER",
-    "created_at": "INTEGER NOT NULL",
-    "deadline": "INTEGER NOT NULL",
-    "ended_at": "INTEGER"
-})
 
 # 가상 혁명 이벤트 참가자
-create_table(cursor, "revolution_members", {
-    "id": "INTEGER PRIMARY KEY AUTOINCREMENT",
-    "revolution_id": "INTEGER NOT NULL REFERENCES revolutions(id)",
-    "user_id": "INTEGER NOT NULL REFERENCES citizens(user_id)",
-    "confiscated_amount": "INTEGER NOT NULL DEFAULT 0",
-    "joined_at": "INTEGER NOT NULL"
-})
 
 # 공화국 차수 및 존속 기간
 create_table(cursor, "republics", {
@@ -531,40 +371,16 @@ cursor.execute("""
 """)
 
 # 동일 선거에 중복 출마 방지
-cursor.execute("""
-    CREATE UNIQUE INDEX IF NOT EXISTS unique_candidate
-    ON candidates(election_id, user_id) WHERE is_active=1
-""")
 
 # 동일 선거에서 후보자 번호 중복 방지
-cursor.execute("""
-    CREATE UNIQUE INDEX IF NOT EXISTS unique_candidate_number
-    ON candidates(election_id, candidate_number)
-""")
 
 # 사전투표 및 본투표 중복 참여 방지
-cursor.execute("""
-    CREATE UNIQUE INDEX IF NOT EXISTS unique_vote
-    ON votes(election_id, voter_id)
-""")
 
 # 국회의원의 법률안 중복 투표 방지
-cursor.execute("""
-    CREATE UNIQUE INDEX IF NOT EXISTS unique_bill_vote
-    ON bill_votes(bill_id, voter_id)
-""")
 
 # 시위 중복 참가 방지
-cursor.execute("""
-    CREATE UNIQUE INDEX IF NOT EXISTS unique_protest_member
-    ON protest_members(protest_id, user_id)
-""")
 
 # 가상 혁명 이벤트 중복 참가 방지
-cursor.execute("""
-    CREATE UNIQUE INDEX IF NOT EXISTS unique_revolution_member
-    ON revolution_members(revolution_id, user_id)
-""")
 
 # 동시에 여러 공화국이 활성화되는 것을 방지
 cursor.execute("""
@@ -650,3 +466,22 @@ from util.shop_backup import archive_enterprise_data
 archive_enterprise_data(db)
 with transaction(db) as cursor:
     migrate_shops(cursor)
+
+# 사용자 승인한 추가형 생활·직업 스키마를 순차 적용한다. 기존 원장은 삭제하지 않는다.
+from util.reform_schema import migrate_reform_schema
+
+migrate_reform_schema(db)
+
+from util.work import migrate_work
+
+migrate_work(db)
+
+from util.events import migrate_events
+
+migrate_events(db)
+
+from util.system_runtime import migrate_system
+migrate_system(db)
+
+from util.xp import migrate_xp
+migrate_xp(db)

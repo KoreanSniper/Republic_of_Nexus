@@ -127,7 +127,7 @@ class TransferConfirmation(PersonalView):
             self.disable()
         embed = discord.Embed(title="✅ Nex 송금 완료", color=0x2ECC71,
                               description=f"수신자: <@{self.target_id}>\n송금액: {nex(result['amount'])}\n"
-                              f"송금세: {nex(result['tax'])}\n총 출금: {nex(result['total'])}\n"
+                              f"총 출금: {nex(result['total'])}\n"
                               f"처리 직후 잔액: {nex(result['balance'])}")
         await interaction.edit_original_response(embed=embed, view=self)
         self.stop()
@@ -176,7 +176,7 @@ class TransactionView(PersonalView):
         pages = self.pages()
         self.index = min(self.index, len(pages) - 1)
         embed = discord.Embed(title="📒 Nex 개인 거래내역", description=pages[self.index], color=0xD4AF37)
-        embed.set_footer(text=f"{self.index + 1}/{len(pages)} · 최근 1,000건 · 세금 출금은 별도 행으로 표시")
+        embed.set_footer(text=f"{self.index + 1}/{len(pages)} · 최근 1,000건")
         return embed
 
     @discord.ui.select(placeholder="거래 종류 선택")

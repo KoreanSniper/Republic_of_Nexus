@@ -1,0 +1,21 @@
+{
+  "refresh_seconds": 60,
+  "thread_refresh_seconds": 300,
+  "show_ids": false,
+  "hierarchy": {
+    "default_separator_direction": "above",
+    "separator_directions": {"한정판":"below"},
+    "separator_roles": []
+  },
+  "role_groups": [
+    {"name":"왕실","separator_names":["왕실","봇"]},
+    {"name":"정치","separator_names":["정치","행정부","입법부","선거관리부","지방관리부"]},
+    {"name":"직업","separator_names":["직업"]},
+    {"name":"상태","separator_names":["상태"]},
+    {"name":"계급","separator_names":["계급"]},
+    {"name":"거주지","separator_names":["거주지","지역"]},
+    {"name":"관심분야","separator_names":["관심분야","관심 분야"]},
+    {"name":"한정판","separator_names":["한정판"]},
+    {"name":"기타","separator_names":[]}
+  ]
+}

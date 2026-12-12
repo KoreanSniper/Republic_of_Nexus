@@ -14,10 +14,10 @@ from util.audit_logs import redact_content
 from util.db_setup import db
 from util.db_utils import select_data, select_one, update_data
 from util.economy import (
-    POLICY_KEY, account_balance, active_account, adjust_property,
+    POLICY_KEY, account_balance, active_account,
     close_account_period, nex, next_midnight, open_account, policy,
     personal_summary, process_next_day, settle_pending_allowances, sync_citizen_accounts,
-    transfer_tax, treasury_issuance, validate_amount,
+    transfer_tax, validate_amount,
 )
 from util.economy_views import AccountView, TransactionView, TransferConfirmation
 from util.moderation import audit_change, transaction
@@ -26,17 +26,22 @@ from util.public_finance import retire_treasury
 
 LOGGER = logging.getLogger(__name__)
 TRANSACTION_NAMES = {
-    'election_registration':'후보 등록비 소각','election_fee_refund':'후보 등록비 신규 발행 반환',
-    'party_founding':'정당 창당비 소각','party_rename':'정당 이름 변경비 소각','party_donation':'정당 기부',
-    "attendance_reward": "출석 보상", "attendance_repair": "출석 복구비",
+    "mail_escrow_out": "?? ??? ??",
+    "mail_escrow_in": "?? ??? ??",
+    'job_salary':'직업 급여','job_seed':'씨앗 구매','job_expansion':'농장 확장',
+    'job_equipment':'장비 구매','stock_settlement':'주식 거래 정산',
+    'election_advertising':'광고비 결제','revolution_fee':'혁명 개최 비용',
+    'election_registration':'후보 등록금 납부','election_fee_refund':'후보 등록금 반환',
+    'party_founding':'정당 창당비 납부','party_rename':'정당 이름 변경 비용','party_donation':'정당 기부',
+    "attendance_reward": "출석 보상", "attendance_repair": "출석 복구비", "random_box_reward": "랜덤박스 보상",
     "transfer": "송금", "transfer_tax": "송금세", "daily_allowance": "일일 지원금",
     "initial_grant": "최초 계좌 지급", "admin_adjustment": "관리자 재산 조정",
-    "mint": "국고 발행", "burn": "국고 소각",
-    "allowance": "일일 지원금", "issuance": "화폐 발행", "tax": "세금",
+    "mint": "잔액 지급", "burn": "잔액 차감",
+    "allowance": "일일 지원금", "issuance": "잔액 조정", "tax": "세금",
     "salary": "급여", "reward": "보상", "purchase": "상품 구매", "sale": "상품 판매",
     "stock_buy": "주식 매수", "stock_sell": "주식 매도", "transport": "교통비",
     "fine": "범칙금", "penalty": "과태료", "confiscation": "재산몰수", "refund": "환불",
-    "treasury_payment": "국고 지급",
+    "treasury_payment": "지원금 지급",
 }
 
 
@@ -89,7 +94,6 @@ class EconomyPages(discord.ui.View):
 class Economy(commands.Cog):
     """가상 화폐 명령과 오프라인 지급 정산을 직렬화한다."""
 
-    settings_group = app_commands.Group(name="경제설정", description="Nex 정책을 조회하거나 변경합니다.")
     nex_group = app_commands.Group(name="nex", description="Nexus 개인 경제 서비스를 이용합니다.", guild_only=True)
 
     def __init__(self, bot):
@@ -120,7 +124,7 @@ class Economy(commands.Cog):
 
     def is_economy_admin(self, member):
         """서버 소유자 또는 기존 경제 관리 권한을 가진 역할인지 판별한다."""
-        return member.id == member.guild.owner_id or any(row["can_manage_economy"] for row in member_policies(db.cursor(), member))
+        return member.id == member.guild.owner_id
 
     def require_admin(self, interaction, owner_only=False):
         """경제 관리 권한이나 서버 소유자 전용 작업 권한을 검사한다."""
@@ -224,7 +228,7 @@ class Economy(commands.Cog):
     @staticmethod
     def transaction_name(kind):
         """기존 거래 종류와 새로운 명세의 거래 종류를 한국어로 표시한다."""
-        return TRANSACTION_NAMES.get(kind, kind)
+        return TRANSACTION_NAMES.get(kind, '기타 거래')
 
     def transaction_lines(self, rows, user_id=None):
         """기존 거래 기록을 금액·출처·기준일이 구분되는 표시용 문장으로 만든다."""
@@ -232,16 +236,23 @@ class Economy(commands.Cog):
         for row in rows:
             source = row["source_account"] or (f"user:{row['sender_id']}" if row["sender_id"] else "기존 출처 기록 없음")
             destination = row["destination_account"] or (f"user:{row['receiver_id']}" if row["receiver_id"] else "기존 귀속 기록 없음")
-            name = TRANSACTION_NAMES.get(row["transaction_type"], row["transaction_type"])
-            note = discord.utils.escape_markdown(discord.utils.escape_mentions(row["description"] or ""))[:180]
+            name = TRANSACTION_NAMES.get(row["transaction_type"], row["transaction_type"] if user_id is None else '기타 거래')
+            description=row['description'] or ''
+            if user_id is not None and row['transaction_type'] in ('stock_settlement','election_registration','election_fee_refund','attendance_repair'):
+                description=name
+            note = discord.utils.escape_markdown(discord.utils.escape_mentions(description))[:180]
             sign = ""
             if user_id is not None:
                 sign = "−" if row["sender_id"] == user_id else "+"
-            line = f"**#{row['id']} · {name} · {sign}{nex(row['amount'])}**\n{source} → {destination}\n처리: {kst_time(row['created_at'])}"
+            line = f"**#{row['id']} · {name} · {sign}{nex(row['amount'])}**\n처리: {kst_time(row['created_at'])}"
+            if user_id is None:line+=f'\n{source} → {destination}'
+            elif row['sender_id'] and row['receiver_id']:
+                partner=row['receiver_id'] if row['sender_id']==user_id else row['sender_id']
+                line+=f'\n거래 상대: <@{partner}>'
             if row["effective_at"] and row["effective_at"] != row["created_at"]:
                 line += f"\n지급 기준: {kst_time(row['effective_at'])}"
             if row["tax"] and (user_id is None or row["sender_id"] == user_id):
-                line += f"\n송신자 부담 세금: {nex(row['tax'])} · 세금 이동은 별도 행으로 기록"
+                line += f"\n송신자 부담 세금: {nex(row['tax'])}"
             if note:
                 line += f"\n{note}"
             lines.append(line)
@@ -259,10 +270,10 @@ class Economy(commands.Cog):
                               f"시민등록번호: {row['citizen_id']:06d}\n거주지: {row['department']:02d} {row['department_name']}")
         for name, value in (
             ("보유 Nex", row["balance"]), ("주식 평가액", row["stock_value"]), ("총자산", row["assets"]),
-            ("이번 주 과세소득 · 기록 기준", row["weekly_taxable_income"]), ("이번 주 지출", row["weekly_expense"]),
-            ("누적 입금 · 거래 기록 기준", row["total_received"]), ("누적 과세소득", row["total_income"]),
+            ("이번 주 소득 · 기록 기준", row["weekly_taxable_income"]), ("이번 주 지출", row["weekly_expense"]),
+            ("누적 입금 · 거래 기록 기준", row["total_received"]), ("누적 소득", row["total_income"]),
             ("누적 지출 · 거래 기록 기준", row["total_expense"]),
-            ("누적 납부 세금", row["total_tax"]),
+            ("과거 납부 세금", row["total_tax"]),
         ):
             embed.add_field(name=name, value=nex(value))
         last = kst_time(row["last_allowance"]) if row["last_allowance"] else "지급 기록 없음"
@@ -292,14 +303,14 @@ class Economy(commands.Cog):
             rules = policy(db.cursor())
             tax = transfer_tax(amount, rules["transfer_tax_bps"], rules["rounding"])
             if sender["balance"] < amount + tax:
-                raise ValueError(f"송금액과 세금 합계 {nex(amount + tax)}가 필요합니다.")
+                raise ValueError(f"송금에 필요한 잔액은 {nex(amount)}입니다.")
         embed = discord.Embed(title="💸 Nex 송금 확인", color=0xD4AF37,
                               description=f"수신자: <@{target_id}>\n송금액: **{nex(amount)}**\n"
-                              f"송신자 추가 부담 송금세: {nex(tax)}\n총 출금 예정: **{nex(amount + tax)}**\n"
+                              f"총 출금 예정: **{nex(amount + tax)}**\n"
                               f"예상 잔액: {nex(sender['balance'] - amount - tax)}")
         if note:
             embed.add_field(name="사유", value=discord.utils.escape_markdown(discord.utils.escape_mentions(note)), inline=False)
-        embed.set_footer(text="3분 안에 확인하세요. 확정 시점에 수신자·세금·잔액을 다시 확인합니다.")
+        embed.set_footer(text="3분 안에 확인하세요. 확정 시점에 수신자와 잔액을 다시 확인합니다.")
         view = TransferConfirmation(self, interaction.user.id, target_id, amount, tax, note, f"transfer:{interaction.id}")
         interaction.extras["audit_result"] = "송금 확인 대기 · 아직 출금하지 않음"
         await interaction.followup.send(embed=embed, view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
@@ -372,20 +383,20 @@ class Economy(commands.Cog):
             update_data(cursor, "citizens", {"wealth_public": int(enabled)}, {"user_id": interaction.user.id})
         await interaction.response.send_message("재산 순위 공개에 동의했습니다." if enabled else "재산 순위를 비공개로 변경했습니다.", ephemeral=True)
 
-    @nex_group.command(name="도움말", description="개인 경제와 자동 지원금·송금세 이용 방법을 확인합니다.")
+    @nex_group.command(name="도움말", description="개인 경제와 자동 지원금·송금 이용 방법을 확인합니다.")
     async def help(self, interaction: discord.Interaction):
         """실제로 구현된 개인 경제 명령과 현재 정책을 안내한다."""
         self.require_guild(interaction)
         rules = policy(db.cursor())
         embed = discord.Embed(title="📖 Nex 경제 가이드", color=0xD4AF37, description=(
             "`/nex 계좌` · 잔액과 전체 자산, 송금·내역·보유 주식 버튼\n"
-            "`/nex 송금` · 금액과 세금을 확인한 뒤 송금 확인\n"
+            "`/nex 송금` · 금액과 수신자를 확인한 뒤 송금 확인\n"
             "`/nex 거래내역` · 본인 거래 종류 선택 및 페이지 이동\n"
             "`/nex 지원금` · 자동 지급 기록과 미지급 지원금\n"
             "`/nex 순위` · 공개에 동의한 시민의 현금 순위\n"
             "`/nex 공개설정` · 본인의 재산 공개 여부 설정\n\n"
             f"일일 지원금: {nex(rules['daily_amount'])} · KST 00:00\n"
-            f"송금세: {rules['transfer_tax_bps'] / 100:.2f}% · 송신자 추가 부담\n"
+            "송금 시 추가 세금 없음\n"
             "지원금은 수령 명령 없이 오프라인 누락 날짜까지 자동 정산됩니다.\n"
             "시민권 등록 시 기존 시민 정보가 계좌로 연결됩니다. 시민권 자동화 전에는 `/계좌개설`을 이용하세요."
         ))
@@ -408,7 +419,7 @@ class Economy(commands.Cog):
                 roles = {role.id for role in member.roles}
                 matches = [row["id"] for row in select_data(db.cursor(), "departments") if row["role_id"] in roles]
                 if len(matches) != 1:
-                    raise ValueError("DB에 연결된 지역 역할이 정확히 하나 있어야 합니다. DEPARTMENT_ROLE 설정과 본인의 역할을 확인하세요.")
+                    raise ValueError("현재 지역을 확인할 수 없습니다. 관리자에게 지역 역할 확인을 요청해주세요.")
                 department = matches[0]
             result = open_account(db, interaction.user.id, department, f"open:{interaction.id}", int(time.time()))
         await interaction.followup.send(f"Nex 계좌가 준비되었습니다.\n시민 번호: {result['citizen_id']:06d}\n잔액: {nex(result['balance'])}\n신규 계좌의 일일 지원금은 다음 한국 시간 자정부터 지급됩니다.", ephemeral=True)
@@ -419,7 +430,7 @@ class Economy(commands.Cog):
         """누락된 지급부터 정산한 뒤 본인 잔액을 비공개로 보여 준다."""
         await self.show_account(interaction)
 
-    @nex_group.command(name="송금", description="송금액과 추가 송금세를 확인한 뒤 다른 시민에게 송금합니다.")
+    @nex_group.command(name="송금", description="송금액을 확인한 뒤 다른 시민에게 송금합니다.")
     @app_commands.guild_only()
     async def remit(self, interaction: discord.Interaction, target: discord.Member,
                     amount: app_commands.Range[int, 1, 1000000000000], note: str = ""):
@@ -444,153 +455,13 @@ class Economy(commands.Cog):
             rows = db.execute("SELECT user_id,citizen_id,balance FROM citizens WHERE is_active=1 AND wealth_public=1 ORDER BY balance DESC,citizen_id").fetchall()
         await self.send_pages(interaction, "시민 Nex 재산 순위 · 공개 동의자", ["`/nex 공개설정`으로 순위 공개 여부를 변경할 수 있습니다."] + [f"**{index}위** · <@{row['user_id']}> · 시민 {row['citizen_id']:06d}\n{nex(row['balance'])}" for index, row in enumerate(rows, 1)])
 
-    @app_commands.command(name="국고", description="국고 잔액과 입출금 총계를 확인합니다.")
-    @app_commands.guild_only()
-    async def treasury(self, interaction: discord.Interaction):
-        """시민은 국고 총계를 보고 경제 관리자는 상세 장부도 볼 수 있게 한다."""
-        self.require_guild(interaction)
-        await interaction.response.defer(ephemeral=True, thinking=True)
-        async with self.lock:
-            await self.catch_up()
-            admin = self.is_economy_admin(interaction.user)
-            if not admin:
-                active_account(db.cursor(), interaction.user.id)
-            row = db.execute("SELECT * FROM treasury WHERE id=1").fetchone()
-            lines = [f"잔액: **{nex(row['balance'])}**\n누적 입금: {nex(row['total_income'])}\n누적 출금: {nex(row['total_expense'])}"]
-            if admin:
-                rows = db.execute("SELECT * FROM transactions WHERE source_account='treasury' OR destination_account='treasury' ORDER BY id DESC LIMIT 300").fetchall()
-                lines += self.transaction_lines(rows)
-        await self.send_pages(interaction, "Nexus 국고", lines)
 
-    @app_commands.command(name="재산조회", description="경제 관리자가 시민의 잔액과 거래를 조회합니다.")
-    @app_commands.guild_only()
-    async def inspect_property(self, interaction: discord.Interaction, target: discord.User):
-        """다른 시민의 경제 정보 조회 권한을 검사하고 감사 기록을 남긴다."""
-        self.require_admin(interaction)
-        await interaction.response.defer(ephemeral=True, thinking=True)
-        async with self.lock:
-            await self.catch_up()
-            row = select_one(db.cursor(), "citizens", {"user_id": target.id})
-            if not row:
-                raise ValueError("해당 사용자의 시민 계좌가 없습니다.")
-            rows = db.execute("SELECT * FROM transactions WHERE sender_id=? OR receiver_id=? ORDER BY id DESC LIMIT 100", (target.id, target.id)).fetchall()
-            with transaction(db) as cursor:
-                audit_change(cursor, interaction.user.id, "Nex 재산 조회", "잔액 및 최근 거래 100건 조회", target.id)
-        await self.send_pages(interaction, f"시민 {row['citizen_id']:06d} 재산", [f"잔액 {nex(row['balance'])} · 활성 {bool(row['is_active'])}"] + self.transaction_lines(rows))
 
-    @app_commands.command(name="재산조정", description="국고와 시민 간 Nex를 지급하거나 회수합니다.")
-    @app_commands.guild_only()
-    @app_commands.choices(direction=[app_commands.Choice(name="국고에서 지급", value="grant"), app_commands.Choice(name="국고로 회수", value="collect")])
-    async def adjust(self, interaction: discord.Interaction, target: discord.Member,
-                     direction: app_commands.Choice[str], amount: app_commands.Range[int, 1, 1000000000000], reason: str):
-        """돈을 임의 복제하지 않고 국고와 시민의 실잔액 범위 안에서 조정한다."""
-        self.require_admin(interaction)
-        reason = self.safe_note(reason)
-        if not reason:
-            raise ValueError("조정 사유를 입력하세요.")
-        if target.bot:
-            raise ValueError("봇의 재산은 조정할 수 없습니다.")
-        await interaction.response.defer(ephemeral=True, thinking=True)
-        async with self.lock:
-            await self.catch_up()
-            result = adjust_property(db, interaction.user.id, target.id, amount, direction.value, reason, f"adjust:{interaction.id}", int(time.time()))
-            settle_pending_allowances(db, int(time.time()))
-        await interaction.followup.send(f"{nex(result['amount'])} 조정을 기록했습니다. 조정 직후 대상 잔액: {nex(result['balance'])}", ephemeral=True)
 
-    @app_commands.command(name="국고조정", description="서버 소유자가 국고 Nex를 발행하거나 소각합니다.")
-    @app_commands.guild_only()
-    @app_commands.choices(direction=[app_commands.Choice(name="발행", value="mint"), app_commands.Choice(name="소각", value="burn")])
-    async def issuance(self, interaction: discord.Interaction, direction: app_commands.Choice[str],
-                       amount: app_commands.Range[int, 1, 1000000000000], reason: str):
-        """왕실의 명시적인 화폐 발행·소각을 감사 장부에 남긴다."""
-        self.require_admin(interaction, owner_only=True)
-        reason = self.safe_note(reason)
-        if not reason:
-            raise ValueError("발행·소각 사유를 입력하세요.")
-        await interaction.response.defer(ephemeral=True, thinking=True)
-        async with self.lock:
-            await self.catch_up()
-            result = treasury_issuance(db, interaction.user.id, amount, direction.value, reason, f"issuance:{interaction.id}", int(time.time()))
-            settle_pending_allowances(db, int(time.time()))
-            current = account_balance(db.cursor(), "treasury")
-        await interaction.followup.send(f"{nex(result['amount'])} {direction.name} 기록 완료. 현재 국고: {nex(current)}", ephemeral=True)
 
-    @app_commands.command(name="경제관리권한", description="서버 소유자가 기존 관리자 역할의 경제 관리 권한을 변경합니다.")
-    @app_commands.guild_only()
-    async def grant_authority(self, interaction: discord.Interaction, role: discord.Role, enabled: bool):
-        """기존 관리자 직급과 처벌 권한을 유지하면서 경제 관리 권한만 변경한다."""
-        self.require_admin(interaction, owner_only=True)
-        if role.guild.id != interaction.guild_id or role.is_default() or role.managed:
-            raise ValueError("이 서버의 일반 관리자 역할을 선택하세요.")
-        await interaction.response.defer(ephemeral=True, thinking=True)
-        async with self.lock:
-            with transaction(db) as cursor:
-                if not select_one(cursor, "admin_permissions", {"role_id": role.id}):
-                    raise ValueError("먼저 /처벌권한설정으로 관리자 직급과 역할을 등록하세요.")
-                update_data(cursor, "admin_permissions", {"can_manage_economy": int(enabled)}, {"role_id": role.id})
-                audit_change(cursor, interaction.user.id, "경제 관리 권한 변경", f"역할 {role.id} / {enabled}")
-        await interaction.followup.send("경제 관리 권한을 변경했습니다.", ephemeral=True)
 
-    @settings_group.command(name="조회", description="일일 지원금·송금세·반올림·지원금 재원을 확인합니다.")
-    async def show_settings(self, interaction: discord.Interaction):
-        """경제 정책을 누구나 확인할 수 있도록 비공개 응답으로 제공한다."""
-        self.require_guild(interaction)
-        rules = policy(db.cursor())
-        rounding = {"ceil": "올림", "floor": "내림", "half_up": "반올림"}[rules["rounding"]]
-        funding = "신규 발행" if rules["funding"] == "mint" else "국고 지급"
-        await interaction.response.send_message(
-            f"일일 지원금: {nex(rules['daily_amount'])}\n최초 개설 지급: {nex(rules['initial_balance'])}\n"
-            f"송금세: {rules['transfer_tax_bps'] / 100:.2f}% · 송신자 추가 부담\n세금 계산: {rounding}\n"
-            f"지원금 재원: {funding}\n금액은 정수 Nex이며 실제 화폐로 환전할 수 없습니다.", ephemeral=True,
-        )
 
-    @settings_group.command(name="변경", description="서버 소유자가 누락 지급 정산 후 경제 정책을 변경합니다.")
-    @app_commands.choices(key=[
-        app_commands.Choice(name="일일 지원금", value="daily_amount"),
-        app_commands.Choice(name="최초 계좌 지급", value="initial_balance"),
-        app_commands.Choice(name="송금세 기준점 (200=2%)", value="transfer_tax_bps"),
-        app_commands.Choice(name="세금 반올림 (올림/내림/반올림)", value="rounding"),
-        app_commands.Choice(name="지원금 재원 (발행/국고)", value="funding"),
-    ])
-    async def change_settings(self, interaction: discord.Interaction, key: app_commands.Choice[str], value: str, reason: str):
-        """기존 누락분에는 기존 정책을 적용한 뒤 미래 지급에 쓸 정책만 변경한다."""
-        self.require_admin(interaction, owner_only=True)
-        reason = self.safe_note(reason)
-        if not reason:
-            raise ValueError("정책 변경 사유를 입력하세요.")
-        value = value.strip()
-        if key.value in ("daily_amount", "initial_balance", "transfer_tax_bps"):
-            if not value.isascii() or not value.isdecimal():
-                raise ValueError("0 이상의 정수를 입력하세요.")
-            parsed = int(value)
-        elif key.value == "rounding":
-            parsed = {"올림": "ceil", "내림": "floor", "반올림": "half_up"}.get(value, value)
-        else:
-            parsed = {"발행": "mint", "국고": "treasury"}.get(value, value)
-        await interaction.response.defer(ephemeral=True, thinking=True)
-        async with self.lock:
-            await self.catch_up()
-            with transaction(db) as cursor:
-                rules = policy(cursor)
-                rules[key.value] = parsed
-                update_data(cursor, "settings", {"value": json.dumps(rules)}, {"key": POLICY_KEY})
-                policy(cursor)
-                audit_change(cursor, interaction.user.id, "Nex 정책 변경", f"{key.value}={parsed} / {reason}")
-        await interaction.followup.send("정책을 변경했습니다. 이미 발생한 지원금의 금액과 재원은 그대로 유지됩니다.", ephemeral=True)
 
-    @app_commands.command(name="경제상태", description="마지막 정산·다음 지급 예정·미지급 지원금·오류를 확인합니다.")
-    @app_commands.guild_only()
-    async def status(self, interaction: discord.Interaction):
-        """서버 운영자가 날짜별 정산 진행 상태를 비공개로 확인한다."""
-        self.require_admin(interaction)
-        row = select_one(db.cursor(), "scheduler", {"task_name": "economy.daily"})
-        unpaid = db.execute("SELECT COUNT(*),COALESCE(SUM(amount),0) FROM economy_allowance_dues WHERE paid=0").fetchone()
-        error = select_one(db.cursor(), "settings", {"key": "economy.worker_error"})
-        last = kst_time(row["last_run"]) if row["last_run"] else "아직 처리한 지급일 없음"
-        await interaction.response.send_message(
-            f"마지막 처리 지급일: {last}\n다음 예정: {kst_time(row['next_run'])}\n"
-            f"미지급: {unpaid[0]}건 · {nex(unpaid[1])}\n마지막 정산 오류: {error['value'] if error and error['value'] else '없음'}", ephemeral=True,
-        )
 
 
 async def setup(bot):

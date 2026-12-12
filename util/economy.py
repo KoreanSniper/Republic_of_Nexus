@@ -8,7 +8,8 @@ from zoneinfo import ZoneInfo
 from util.db_utils import add_column, create_table, insert_data, select_one, update_data
 from util.moderation import audit_change, transaction
 from util.public_finance import treasury_retired, public_accounts
-from util.election_residence import migrate_residences,record_residence
+from util.citizen_residence import migrate_residences,record_residence
+from util.config_values import nex_value
 
 KST = ZoneInfo("Asia/Seoul")
 DAY = 86400
@@ -16,7 +17,7 @@ MAX_AMOUNT = 10**12
 MAX_BALANCE = 2**63 - 1
 POLICY_KEY = "economy.policy"
 DEFAULT_POLICY = {
-    "daily_amount": 100, "initial_balance": 0, "transfer_tax_bps": 200,
+    "daily_amount": 100, "initial_balance": 0, "transfer_tax_bps": 0,
     "rounding": "ceil", "funding": "mint",
 }
 
@@ -55,6 +56,9 @@ def policy(cursor):
     if not isinstance(stored, dict):
         raise ValueError("경제 정책 설정 형식이 올바르지 않습니다.")
     result = {**DEFAULT_POLICY, **stored}
+    result.update(daily_amount=nex_value('accounts.daily_amount'),initial_balance=nex_value('accounts.initial_balance'))
+    # 폐지 전 DB 정책이 남아 있어도 새로운 송금에 세금을 부과하지 않는다.
+    result['transfer_tax_bps']=0
     if treasury_retired(cursor):
         result['funding'] = 'mint'
     validate_amount(result["daily_amount"], allow_zero=True)
@@ -139,10 +143,6 @@ def account_balance(cursor, account):
         row = select_one(cursor, 'companies', {'id': int(account.split(':', 1)[1])})
         if row:
             return row['balance']
-    if account.startswith('party:'):
-        row = cursor.execute('SELECT balance FROM parties WHERE id=? AND is_active=1',(int(account.split(':',1)[1]),)).fetchone()
-        if row:
-            return row['balance']
     raise ValueError("존재하지 않는 경제 계좌입니다.")
 
 
@@ -165,12 +165,6 @@ def change_balance(cursor, account, delta, stamp):
             changed = cursor.execute("UPDATE companies SET balance=balance+? WHERE id=? AND is_active=1 AND balance<=?", (delta, company_id, MAX_BALANCE - delta)).rowcount
         else:
             changed = cursor.execute("UPDATE companies SET balance=balance-? WHERE id=? AND is_active=1 AND balance>=?", (-delta, company_id, -delta)).rowcount
-    elif account.startswith('party:'):
-        party_id=int(account.split(':',1)[1])
-        if delta>=0:
-            changed=cursor.execute('UPDATE parties SET balance=balance+? WHERE id=? AND is_active=1 AND balance<=?',(delta,party_id,MAX_BALANCE-delta)).rowcount
-        else:
-            changed=cursor.execute('UPDATE parties SET balance=balance-? WHERE id=? AND is_active=1 AND balance>=?',(-delta,party_id,-delta)).rowcount
     else:
         raise ValueError("잘못된 계좌 종류입니다.")
     if changed != 1:
@@ -222,6 +216,9 @@ def save_request(cursor, request_key, operation, actor_id, parameters, result, s
 
 def open_account(db, user_id, department, request_key, stamp):
     """지역 역할로 계좌를 개설하거나 기존 시민번호와 재산을 보존하여 재활성화한다."""
+    from util.residence_registration import migrate_registration, initial_region
+    migrate_registration(db)
+    department = initial_region(db.cursor(), user_id)
     parameters = {"user_id": user_id, "department": department}
     with transaction(db) as cursor:
         previous = prior_request(cursor, request_key, "open", user_id, parameters)
@@ -275,58 +272,17 @@ def transfer(db, sender_id, receiver_id, amount, request_key, stamp, note="", ex
         rules = policy(cursor)
         tax = transfer_tax(amount, rules["transfer_tax_bps"], rules["rounding"])
         if expected_tax is not None and tax != expected_tax:
-            raise ValueError("확인 화면 이후 송금세 정책이 변경되었습니다. 송금을 다시 요청하세요.")
+            raise ValueError("확인 화면 이후 송금 조건이 변경되었습니다. 송금을 다시 요청하세요.")
         if sender["balance"] < amount + tax:
-            raise ValueError(f"송금액과 세금 합계 {nex(amount + tax)}가 필요합니다.")
+            raise ValueError(f"송금에 필요한 잔액은 {nex(amount)}입니다.")
         move_money(cursor, f"user:{sender_id}", f"user:{receiver_id}", amount, "transfer", request_key, stamp, note, tax=tax)
-        move_money(cursor, f"user:{sender_id}", "treasury", tax, "tax", request_key, stamp, "송금세")
-        if tax:
-            insert_data(cursor, "tax_history", {"user_id": sender_id, "tax_type": "transfer", "taxable_amount": amount,
-                        "tax_rate": rules["transfer_tax_bps"] / 10000, "amount": tax, "collected_at": stamp, "request_key": request_key})
-            cursor.execute("UPDATE citizens SET total_tax=total_tax+? WHERE user_id=?", (tax, sender_id))
         result = {"amount": amount, "tax": tax, "total": amount + tax, "balance": account_balance(cursor, f"user:{sender_id}")}
         save_request(cursor, request_key, "transfer", sender_id, parameters, result, stamp)
         return result
 
 
-def adjust_property(db, actor_id, target_id, amount, direction, reason, request_key, stamp,
-                    transaction_type="admin_adjustment", audit_action="Nex 재산 조정"):
-    """관리자 조정은 신규 발행 없이 국고와 시민 사이의 이동으로 기록한다."""
-    validate_amount(amount)
-    if direction not in ("grant", "collect"):
-        raise ValueError("지급 또는 회수를 선택하세요.")
-    parameters = {"target": target_id, "amount": amount, "direction": direction, "reason": reason}
-    if transaction_type != "admin_adjustment":
-        parameters["transaction_type"] = transaction_type
-    with transaction(db) as cursor:
-        previous = prior_request(cursor, request_key, "adjust", actor_id, parameters)
-        if previous is not None:
-            return previous
-        active_account(cursor, target_id)
-        source, destination = ("treasury", f"user:{target_id}") if direction == "grant" else (f"user:{target_id}", "treasury")
-        move_money(cursor, source, destination, amount, transaction_type, request_key, stamp, reason)
-        audit_change(cursor, actor_id, audit_action, f"{direction} / {nex(amount)} / {reason}", target_id)
-        result = {"balance": account_balance(cursor, f"user:{target_id}"), "amount": amount}
-        save_request(cursor, request_key, "adjust", actor_id, parameters, result, stamp)
-        return result
 
 
-def treasury_issuance(db, actor_id, amount, direction, reason, request_key, stamp):
-    """서버 소유자가 명시한 국고 발행·소각을 거래 출처와 함께 저장한다."""
-    validate_amount(amount)
-    if direction not in ("mint", "burn"):
-        raise ValueError("발행 또는 소각을 선택하세요.")
-    parameters = {"amount": amount, "direction": direction, "reason": reason}
-    with transaction(db) as cursor:
-        previous = prior_request(cursor, request_key, "issuance", actor_id, parameters)
-        if previous is not None:
-            return previous
-        source, destination = ("mint", "treasury") if direction == "mint" else ("treasury", "sink")
-        move_money(cursor, source, destination, amount, "issuance" if direction == "mint" else "burn", request_key, stamp, reason)
-        audit_change(cursor, actor_id, "Nex 국고 발행·소각", f"{direction} / {nex(amount)} / {reason}")
-        result = {"balance": account_balance(cursor, "treasury"), "amount": amount}
-        save_request(cursor, request_key, "issuance", actor_id, parameters, result, stamp)
-        return result
 
 
 def pay_allowance_dues(cursor, until, processed_at):
@@ -366,10 +322,12 @@ def process_next_day(db, until):
             "WHERE p.starts_at<? AND (p.ends_at IS NULL OR p.ends_at>?) AND c.joined_at<? AND c.last_allowance<?",
             (due_at, due_at, due_at, due_at),
         ).fetchall()
+        from util.national_calendar import calendar_day
+        holiday_amount = calendar_day(cursor, due_at)['allowance']
         for citizen in people:
             cursor.execute(
                 "INSERT OR IGNORE INTO economy_allowance_dues(user_id,due_at,amount,funding) VALUES (?,?,?,?)",
-                (citizen["user_id"], due_at, rules["daily_amount"], rules["funding"]),
+                (citizen["user_id"], due_at, holiday_amount if holiday_amount is not None else rules["daily_amount"], rules["funding"]),
             )
         pay_allowance_dues(cursor, due_at, int(time.time()))
         update_data(cursor, "scheduler", {"last_run": due_at, "next_run": next_midnight(due_at)}, {"task_name": "economy.daily"})
@@ -415,6 +373,10 @@ def personal_summary(cursor, user_id, stamp):
         "SELECT COALESCE(SUM(h.quantity*s.price),0) FROM holdings h JOIN stocks s ON s.id=h.stock_id WHERE h.user_id=?",
         (user_id,),
     ).fetchone()[0]
+    market_units = 0
+    if cursor.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='market_holdings'").fetchone():
+        market_units = cursor.execute("SELECT COALESCE(SUM(h.quantity*s.price),0) FROM market_holdings h JOIN market_symbols s ON s.symbol=h.symbol WHERE h.user_id=?", (user_id,)).fetchone()[0]
+        shares += market_units // 10000
     expenses = cursor.execute(
         "SELECT COALESCE(SUM(amount),0),COALESCE(SUM(CASE WHEN COALESCE(effective_at,created_at)>=? "
         "THEN amount ELSE 0 END),0) FROM transactions WHERE sender_id=?", (week_start, user_id),
@@ -428,4 +390,4 @@ def personal_summary(cursor, user_id, stamp):
     department = select_one(cursor, "departments", {"id": account["department"]})
     return {**account, "stock_value": shares, "assets": account["balance"] + shares,
             "weekly_taxable_income": income, "weekly_expense": expenses[1], "total_expense": expenses[0], "total_received": received,
-            "department_name": department["name"] if department else "미등록"}
+            "market_stock_units": market_units, "department_name": department["name"] if department else "미등록"}

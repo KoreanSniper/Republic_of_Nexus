@@ -115,4 +115,6 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    from util.bot_instance_lock import NexusInstanceLock
+    with NexusInstanceLock(ROOT/'data/runtime/orbit.gateway.lock'):
+        main()

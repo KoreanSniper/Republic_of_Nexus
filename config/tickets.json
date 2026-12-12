@@ -1,0 +1,99 @@
+{
+  "TICKET_TYPES": [
+    {
+      "kind": "민원",
+      "name": "시스템 문의",
+      "value": "civil-01"
+    },
+    {
+      "kind": "민원",
+      "name": "버그 제보",
+      "value": "civil-02"
+    },
+    {
+      "kind": "민원",
+      "name": "기능 건의",
+      "value": "civil-03"
+    },
+    {
+      "kind": "민원",
+      "name": "정책 건의",
+      "value": "civil-04"
+    },
+    {
+      "kind": "민원",
+      "name": "법률 개정 건의",
+      "value": "civil-05"
+    },
+    {
+      "kind": "민원",
+      "name": "행정 처리 요청",
+      "value": "civil-06"
+    },
+    {
+      "kind": "민원",
+      "name": "경제 관련 문의",
+      "value": "civil-07"
+    },
+    {
+      "kind": "민원",
+      "name": "시민권 관련 문의",
+      "value": "civil-08"
+    },
+    {
+      "kind": "민원",
+      "name": "기타 민원",
+      "value": "civil-09"
+    },
+    {
+      "kind": "신고",
+      "name": "법률 위반",
+      "value": "report-01"
+    },
+    {
+      "kind": "신고",
+      "name": "채팅 규칙 위반",
+      "value": "report-02"
+    },
+    {
+      "kind": "신고",
+      "name": "욕설 및 비방",
+      "value": "report-03"
+    },
+    {
+      "kind": "신고",
+      "name": "도배 및 광고",
+      "value": "report-04"
+    },
+    {
+      "kind": "신고",
+      "name": "경제 시스템 악용",
+      "value": "report-05"
+    },
+    {
+      "kind": "신고",
+      "name": "사기 및 부정 거래",
+      "value": "report-06"
+    },
+    {
+      "kind": "신고",
+      "name": "권한 남용",
+      "value": "report-07"
+    },
+    {
+      "kind": "신고",
+      "name": "선거 부정행위",
+      "value": "report-08"
+    },
+    {
+      "kind": "신고",
+      "name": "공직자 비리",
+      "value": "report-09"
+    },
+    {
+      "kind": "신고",
+      "name": "기타 신고",
+      "value": "report-10"
+    }
+  ]
+}

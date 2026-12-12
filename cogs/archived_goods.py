@@ -4,7 +4,10 @@ import json
 from pathlib import Path
 
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
+from util import mail_runtime
+from util.mail_views import InboxView, RecipientView
+import logging
 
 from util.db_setup import db
 from util.economy import active_account
@@ -48,26 +51,64 @@ class ArchivedGoods(commands.Cog):
         from util.shop_portal import ShopPortal
         await InventoryService(ShopPortal(self,db)).listing(interaction)
 
-    async def inbox(self,interaction):
-        """기존 우편은 남기고 전환 전 상점 양도는 조회만 제공한다."""
+
+    async def cog_load(self):
+        """우편 원장과 배송 알림 기록을 준비한다."""
+        mail_runtime.migrate_runtime()
+
+    @commands.Cog.listener()
+    async def on_ready(self):
+        """재접속 시 배송 작업을 중복 실행하지 않는다."""
+        if not self.mail_worker.is_running():
+            self.mail_worker.start()
+
+    def cog_unload(self):
+        """Cog 종료 시 배송 작업만 중단한다."""
+        self.mail_worker.cancel()
+
+    @tasks.loop(seconds=5)
+    async def mail_worker(self):
+        """도착 예정 우편과 수신 알림을 자동 처리한다."""
+        try:
+            await mail_runtime.process(self)
+        except Exception:
+            logging.getLogger(__name__).exception(
+                '우편 배송 작업 오류'
+            )
+
+    async def inbox(self, interaction):
+        """본인의 받은 우편과 발송 우편을 표시한다."""
         self.require(interaction)
-        rows=db.execute('SELECT id,kind,created_at FROM mailbox_messages WHERE recipient_id=? ORDER BY id DESC LIMIT 10',(interaction.user.id,)).fetchall()
-        lines=[f"우편 #{r['id']} · <t:{r['created_at']}:f> · {'기존 상점 양도 기록' if r['kind']=='shop_offer' else '보관 우편'}" for r in rows]
-        embed=create_embed('📬 우편함',('\n'.join(lines) or '보관된 우편이 없습니다.')+'\n\n시민 상점은 보관 상태로 전환되어 기존 상점 양도는 실행하지 않습니다.')
-        parties=self.bot.get_cog('Parties')
-        elections=self.bot.get_cog('ElectionCandidates')
-        if elections:
-            from cogs.election_candidates import ElectionInbox
-            embed.add_field(name='정당·후보 동의 요청',value='아래 목록에서 창당·초대·대표 양도·해산 투표·후보 등록 동의를 확인하세요.',inline=False)
-            await interaction.response.send_message(embed=embed,view=ElectionInbox(elections,interaction.user.id),ephemeral=True)
-        elif parties:
-            from cogs.parties import PartyMailbox
-            embed.add_field(name='정당 동의 요청',value='아래 목록에서 공동 창당·초대·대표 양도·해산 투표를 확인하세요.',inline=False)
-            await interaction.response.send_message(embed=embed,view=PartyMailbox(parties,interaction.user.id),ephemeral=True)
-        else:
-            await interaction.response.send_message(embed=embed,ephemeral=True)
+        active_account(db.cursor(), interaction.user.id)
+
+        view = InboxView(self, interaction.user.id)
+
+        await interaction.response.send_message(
+            embed=view.embed(),
+            view=view,
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none()
+        )
+
+    async def send_mail(self, interaction):
+        """일반 우편의 수신자 선택 화면을 연다."""
+        self.require(interaction)
+        active_account(db.cursor(), interaction.user.id)
+
+        embed = discord.Embed(
+            title='✉️ 우편 발송',
+            description='우편을 받을 시민을 선택해주세요.',
+            color=0x3498DB
+        )
+
+        await interaction.response.send_message(
+            embed=embed,
+            view=RecipientView(self, interaction.user.id),
+            ephemeral=True,
+            allowed_mentions=discord.AllowedMentions.none()
+        )
 
 
 async def setup(bot):
-    """기존 상품 보관함과 읽기 전용 우편 연결만 등록한다."""
+    """상품 보관함과 시민 우편 서비스를 등록한다."""
     await bot.add_cog(ArchivedGoods(bot))

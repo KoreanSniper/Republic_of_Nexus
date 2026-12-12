@@ -37,6 +37,8 @@ def default_catalog(month):
 
 def validate_catalog(config):
     """공통 아홉 개·월별 지역당 네 개와 역할 독점·가격·고유 ID를 검사한다."""
+    from util.config_values import resolve_config
+    config=resolve_config(config)
     if not isinstance(config,dict) or not isinstance(config.get('fixed_products'),list) or len(config['fixed_products'])!=9:
         raise ValueError('고정 역할 상품은 정확히 9개여야 합니다.')
     if not isinstance(config.get('monthly_products'),dict):
@@ -106,8 +108,10 @@ def next_rotation(config,stamp):
 
 def products(config,region,category,stamp):
     """현재 판매 월과 지역에 해당하는 역할 상품만 복사해 반환한다."""
-    if region not in range(1,11) or category not in ('fixed','limited'):
+    if region not in range(1,11) or category not in ('fixed','limited','holiday'):
         raise ValueError('상점 지역 또는 상품 분류가 올바르지 않습니다.')
+    if category=='holiday':
+        return [dict(item) for item in config.get('_holiday_products',[]) if config.get('_holiday_day')==datetime.fromtimestamp(stamp,KST).strftime('%Y-%m-%d')]
     if category=='fixed':
         return [dict(item) for item in config['fixed_products']]
     month=period_key(config,stamp)

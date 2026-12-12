@@ -30,18 +30,29 @@ def citizen_embed(connection, user_id, name, category="identity", page=0, guild_
     embed = discord.Embed(title=f"🪪 시민 {CATEGORIES[category]}", description=safe(name, 80), color=0xD4AF37)
     pages = 1
     if category == "identity":
-        party = connection.execute("SELECT p.name FROM party_members m JOIN parties p ON p.id=m.party_id WHERE m.user_id=? AND p.is_active=1", (user_id,)).fetchone()
-        positions = connection.execute("SELECT position FROM officials WHERE user_id=? AND is_active=1 ORDER BY id", (user_id,)).fetchall()
+        from util.xp import read_growth,progress_text
+        embed.add_field(name='🌟 시민 성장',value=progress_text(read_growth(connection.cursor(),user_id)),inline=False)
         for label, value in (("시민등록번호", f"NR-{row['citizen_id']:06d}"), ("등록 거주지", row["registered_department_name"]), ("현재 방문 지역", row["department_name"]),
-                             ("최초 입국일", f"<t:{int(row['joined_at'])}:D>"), ("재적 상태", "재적" if row["is_active"] else "비재적"),
-                             ("소속 정당", safe(party[0]) if party else "없음"), ("직책", ", ".join(safe(r[0], 70) for r in positions)[:1000] or "없음")):
+                             ("최초 입국일", f"<t:{int(row['joined_at'])}:D>"), ("재적 상태", "재적" if row["is_active"] else "비재적")):
             embed.add_field(name=label, value=value or "미등록")
     elif category == "account":
         summary = personal_summary(connection.cursor(), user_id, int(time.time()))
-        for label, key in (("계좌 잔액", "balance"), ("주식 평가액", "stock_value"), ("총자산", "assets"), ("이번 주 과세소득", "weekly_taxable_income"), ("누적 납부 세금", "total_tax")):
+        for label, key in (("계좌 잔액", "balance"), ("주식 평가액", "stock_value"), ("총자산", "assets"), ("이번 주 소득", "weekly_taxable_income"), ("과거 납부 세금", "total_tax")):
             embed.add_field(name=label, value=nex(summary[key]))
         due = sum(item['assessed'] - item['reduced'] - item['paid'] + item['refunded'] for item in unpaid_fines(connection.cursor(), user_id, guild_id))
         embed.add_field(name="미납 벌금", value=nex(due))
+    elif category == 'stocks' and connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='market_holdings'").fetchone():
+        from util.stock_market import money
+        from cogs.stock_market import percent
+        count=connection.execute("SELECT COUNT(*) FROM market_holdings WHERE user_id=?",(user_id,)).fetchone()[0]
+        pages=max(1,math.ceil(count/5))
+        page=max(0,min(page,pages-1))
+        for item in connection.execute("SELECT h.*,s.price FROM market_holdings h JOIN market_symbols s ON s.symbol=h.symbol WHERE user_id=? ORDER BY s.ordinal LIMIT 5 OFFSET ?",(user_id,page*5)):
+            value=item['quantity']*item['price']
+            average=item['cost']//item['quantity'] if item['quantity'] else 0
+            embed.add_field(name=item['symbol'],value=f"보유 {item['quantity']}주 · 평균 원가 {money(average)} Nex\n평가액 {money(value)} · 평가손익 {money(value-item['cost'])} Nex\n실현손익 {money(item['realized'])} Nex · 수익률 {percent(value,item['cost'])}",inline=False)
+        if count==0:
+            embed.add_field(name='보유 주식',value='현재 보유한 주식이 없습니다.')
     elif category in ('goods','consumption'):
         from util.citizen_goods_views import goods_fields
         page,pages = goods_fields(connection,embed,user_id,category,page)
@@ -67,6 +78,7 @@ def citizen_embed(connection, user_id, name, category="identity", page=0, guild_
                 statuses = {"success": "집행 완료", "pending": "집행 대기", "failed": "집행 실패", "not_requested": "미요청", "skipped": "미집행"}
                 status = "오탐" if item['is_false_positive'] else ("취소" if item['is_revoked'] else statuses.get(item['sanction_status'], item['sanction_status']))
                 extra = f"\n징수 {nex(item['fine_paid'])} · 미납 {nex(item['fine_due'])}" if item['punishment_type'] == 'fine' else ""
+                if item['punishment_type']=='confiscate':extra=f"\n몰수액 {nex(item['confiscated_amount'])}"
                 embed.add_field(name=f"#{item['id']} · {names.get(item['punishment_type'], item['punishment_type'])}", value=f"<t:{item['created_at']}:f> · {safe(status)}\n{safe(item['reason'], 500)}{extra}", inline=False)
         if not rows:
             embed.add_field(name="조회 결과", value="기록이 없습니다.", inline=False)

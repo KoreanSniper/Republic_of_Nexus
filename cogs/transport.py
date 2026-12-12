@@ -424,9 +424,10 @@ class Transport(commands.Cog):
                 raise ValueError("교통 설정은 JSON 객체여야 합니다.")
             rates_path = ROOT / "config/transport_rates.json"
             raw_rates = rates_path.read_bytes() if payload.get("distance_pricing") else b""
-            signature = (raw, raw_rates)
+            from util.config_values import read_config
+            signature = (raw, raw_rates,(ROOT/'config/nex.json').read_bytes())
             if signature != self.config_signature:
-                rates = json.loads(raw_rates.decode("utf-8-sig")) if raw_rates else None
+                rates = read_config(rates_path) if raw_rates else None
                 configure_transport(db, payload, rates)
                 self.bot.department_role_ids = configure_department_roles(db, {
                     row["id"]: self.bot.public_config.get(f"DEPARTMENT_ROLE_{row['id']}_ID", "") for row in db.execute("SELECT id FROM departments").fetchall()

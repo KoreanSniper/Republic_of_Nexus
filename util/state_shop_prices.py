@@ -70,14 +70,26 @@ def move_price(current, base, policy, draw):
 
 def priced_catalog(db, config, stamp, draw=None):
     """기본 설정을 보존하며 당일 가격을 한 번만 계산해 조회·결제용 사본에 반영한다."""
+    from util.national_calendar import holiday_products, discount_catalog
+    from util.config_values import resolve_config
+    config=resolve_config(config)
     policy = price_policy(config)
+    result = copy.deepcopy(config)
+    with transaction(db) as cursor:
+        result['_holiday_products'] = holiday_products(cursor,stamp)
+    existing_ids={item['id'] for item in result['fixed_products']}
+    existing_ids.update(item['id'] for regions in result['monthly_products'].values() for items in regions.values() for item in items)
+    existing_roles={str(item.get('role_id')) for item in result['fixed_products']}
+    existing_roles.update(str(item.get('role_id')) for regions in result['monthly_products'].values() for items in regions.values() for item in items)
+    if any(item['id'] in existing_ids or str(item['role_id']) in existing_roles for item in result['_holiday_products']):
+        raise ValueError('공휴일 상품은 기존 상품과 다른 ID·역할을 사용하세요.')
     if not policy['enabled']:
-        return copy.deepcopy(config)
+        with transaction(db) as cursor:
+            return discount_catalog(cursor,result,stamp)
     draw = draw or random.SystemRandom().randrange
     day = midnight(stamp)
     interval = policy['interval_days'] * DAY
-    result = copy.deepcopy(config)
-    groups = [('fixed', result['fixed_products'], day, day)]
+    groups = [('fixed', result['fixed_products'], day, day), ('holiday',result['_holiday_products'],day,day)]
     span = result.get('limited_rotation_months', 3)
     for period, regions in result['monthly_products'].items():
         year, month = map(int, period.split('-'))
@@ -112,4 +124,5 @@ def priced_catalog(db, config, stamp, draw=None):
                                (current, last, due, series))
                 item['base_price'] = base
                 item['price'] = current
-    return result
+    with transaction(db) as cursor:
+        return discount_catalog(cursor,result,stamp)

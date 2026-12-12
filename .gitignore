@@ -2,6 +2,7 @@
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+.tmp/
 *.pyc
 *.egg-info/
 data/
@@ -19,7 +20,10 @@ logs/
 credentials*.json
 secrets*.json
 *.autofill.lock
+/config.lock
 docs/screenshots/
 *.db
 *.sqlite*
 *.log
+*.zip
+/tatus --short

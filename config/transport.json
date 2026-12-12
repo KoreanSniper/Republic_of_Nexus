@@ -1,6 +1,11 @@
 {
   "distance_pricing": true,
   "regions": [],
-  "vehicles": ["걷기", "택시", "기차", "비행기"],
+  "vehicles": [
+    "걷기",
+    "택시",
+    "기차",
+    "비행기"
+  ],
   "services": []
 }

@@ -44,14 +44,9 @@ def connect(db_path: str = "data/nexus.db"):
     """
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
 
-    conn = sqlite3.connect(db_path, timeout=10)
-    conn.row_factory = sqlite3.Row
-
-    cursor = conn.cursor()
-    cursor.execute("PRAGMA foreign_keys = ON")
-    cursor.execute("PRAGMA journal_mode = WAL")
-
-    return conn, cursor
+    from util.database_runtime import open_database
+    conn=open_database(db_path)
+    return conn,conn.cursor()
 
 
 def create_table(cursor, table_name: str, columns: dict):

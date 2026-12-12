@@ -213,7 +213,7 @@ class Moderation(commands.Cog):
     async def on_message_edit(self, before, after):
         """캐시에 있는 메시지의 본문이 바뀌었을 때 다시 검사한다."""
         if before.content != after.content or [item.id for item in before.attachments] != [item.id for item in after.attachments]:
-            await self.inspect_message(after)
+            await self.inspect_message(after,new=False)
 
     @commands.Cog.listener()
     async def on_raw_message_edit(self, payload):
@@ -227,28 +227,35 @@ class Moderation(commands.Cog):
         try:
             message = await edited_message(self.bot,payload)
             if message is not None and self.is_target_guild(message.guild):
-                await self.inspect_message(message)
+                await self.inspect_message(message,new=False)
         except discord.NotFound:
             return
         except discord.HTTPException as error:
             with transaction(db) as cursor:
                 log_result(cursor, "수정 메시지 조회", "failed", f"메시지 {payload.message_id}: {api_error(error)}")
 
-    async def inspect_message(self, message):
+    async def inspect_message(self, message, new=True):
         """봇·웹훅·DM·외부 서버를 제외하고 메시지당 집행을 한 번만 예약한다."""
         if not self.is_target_guild(message.guild) or message.author.bot or message.webhook_id:
             return
         async with self.lock:
             cursor = db.cursor()
             enabled = select_one(cursor, "settings", {"key": "moderation_enabled"})
-            if not enabled or enabled["value"] != "1":
+            boxes=self.bot.get_cog('RandomBoxes')
+            moderation_enabled=bool(enabled and enabled['value']=='1')
+            if not moderation_enabled and boxes is None:
                 return
-            if select_one(cursor, "moderation_actions", {"message_id": message.id}):
+            already=select_one(cursor, "moderation_actions", {"message_id": message.id})
+            if already and boxes is None:
                 return
             stamp = time.time()
             delete_only = message.channel.id == self.exempt_channel_id
             recent = observe_message(db, message, stamp, self.exempt_channel_id)
             detection = await asyncio.to_thread(detect_spam, recent, message.id, message.content or "", stamp) if recent is not None else None
+            if boxes is not None:
+                try:boxes.record_message(message,detection,new=new)
+                except Exception:LOGGER.exception('랜덤박스 메시지 집계 실패')
+            if not moderation_enabled or already:return
             if detection:
                 claimed = claim_spam(db, message, detection, stamp, delete_only=delete_only)
                 if claimed is None:
@@ -311,6 +318,8 @@ class Moderation(commands.Cog):
 
     async def enforce(self, message, action_id, plan):
         """삭제·제재·안내를 각각 집행하고 실제 결과를 독립적으로 기록한다."""
+        from util.config_values import automatic_fine
+        fine_amount=automatic_fine(plan)
         if plan.get("delete_only"):
             outcome = {"sanction_status":"not_requested", "notice_status":"not_requested"}
             await self.delete_spam_messages(message, action_id, plan, outcome)
@@ -370,6 +379,36 @@ class Moderation(commands.Cog):
             outcome["status"] = "failed"
         outcome["finished_at"] = int(time.time())
         finish_action(db, action_id, outcome, self.bot.user.id)
+        if fine_amount:
+            try:
+                await self.apply_automatic_fine(message,action_id,fine_amount)
+            except Exception as error:
+                self.record_failure(action_id,'자동 벌금',error)
+
+    async def apply_automatic_fine(self,message,action_id,amount):
+        """기존 벌금 원장·미납 납부 버튼을 재사용하고 DM 실패로 다시 징수하지 않는다."""
+        from util.fines import levy_automatic_fine
+        from util.economy import nex
+        fines=self.bot.get_cog('Fines')
+        if fines is None:raise ValueError('벌금 처리기가 준비되지 않았습니다.')
+        member=message.author
+        if not isinstance(member,discord.Member):member=await message.guild.fetch_member(member.id)
+        if member.bot or member.id==message.guild.owner_id or member.guild_permissions.administrator:
+            with transaction(db) as cursor:log_result(cursor,'자동 벌금','skipped_protected','서버 소유자·관리자·봇 보호',action_id,self.bot.user.id)
+            return
+        async with fines.economy.lock:
+            result,created=levy_automatic_fine(db,action_id,amount,self.bot.user.id,int(time.time()))
+        if not created:return
+        embed=create_embed('⚖️ 자동제재 벌금 안내',f'벌금: **{nex(result["amount"])}**\n납부액: {nex(result["paid"])}\n미납액: {nex(result["due"])}\n처벌 번호: #{result["action_id"]}\n사유: 자동제재 #{action_id}와 연결된 규칙 위반')
+        status='success'
+        try:
+            kwargs=dict(embed=embed,allowed_mentions=discord.AllowedMentions.none())
+            if result['due']:kwargs['view']=fines.payment_view(message.author.id)
+            await member.send(**kwargs)
+        except discord.HTTPException:status='failed'
+        with transaction(db) as cursor:
+            update_data(cursor,'moderation_actions',{'notice_status':status},{'id':result['action_id']})
+            log_result(cursor,'벌금 안내',status,'자동 벌금 DM 결과',result['action_id'],self.bot.user.id)
 
     def record_failure(self, action_id, event, error):
         """특정 외부 집행의 실패를 성공 처리하지 않고 별도 기록한다."""

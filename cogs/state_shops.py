@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import time
+from util.config_values import read_config
 from pathlib import Path
 
 import discord
@@ -35,7 +36,9 @@ class RegionShopView(discord.ui.View):
         self.cog,self.region=cog,region
         menu=discord.ui.Select(custom_id=f'nexus:state-shop:{region}:category',placeholder='보고 싶은 상품 분류를 선택하세요',options=[
             discord.SelectOption(label='고정상품 · 공통 역할 9개',value='fixed',emoji='📦',description='모든 지역 상점에서 공통으로 취급하는 역할 상품'),
-            discord.SelectOption(label='지역한정상품 · 전용 역할 4개',value='limited',emoji='✨',description='이 지역에서만 취급하는 이번 달 한정 상품')])
+            discord.SelectOption(label='지역한정상품 · 전용 역할 4개',value='limited',emoji='✨',description='이 지역에서만 취급하는 이번 기간 한정 상품'),
+            discord.SelectOption(label='공휴일 한정상품',value='holiday',emoji='🎉',description='오늘의 공휴일 전용 역할 상품'),
+            discord.SelectOption(label='가상 수집품',value='virtual',emoji='🎁',description='인벤토리에 보관하는 칭호·배지·아이템·꾸미기 상품')])
         menu.callback=self.selected
         self.add_item(menu)
 
@@ -48,6 +51,11 @@ class RegionShopView(discord.ui.View):
         values=interaction.data.get('values') or ['']
         category=values[0]
         await interaction.response.defer(ephemeral=True,thinking=True)
+        if category=='virtual':
+            from util.virtual_shop_views import VirtualShopView
+            view=VirtualShopView(self.cog,interaction.user.id,self.region)
+            await interaction.followup.send(embed=view.render(),view=view,ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
+            return
         config=self.cog.load_catalog()
         stamp=int(time.time())
         activate_month(db,stamp,config)
@@ -75,7 +83,7 @@ class StateShops(commands.Cog):
 
     def load_catalog(self):
         """기본 상품 설정을 읽고 누락된 가격 정산 후 당일 조회·결제 가격을 반환한다."""
-        config=validate_catalog(json.loads(self.path.read_text(encoding='utf-8-sig')))
+        config=validate_catalog(read_config(self.path))
         return priced_catalog(db,config,int(time.time()))
 
     async def cog_load(self):
@@ -119,6 +127,7 @@ class StateShops(commands.Cog):
             '상품 분류를 선택하세요.\n목록은 **본인에게만** 표시됩니다.',discord.Color(0xD4AF37))
         embed.add_field(name='📦 고정상품',value='모든 지역 공통 역할 상품 **9개**',inline=False)
         embed.add_field(name='✨ 지역한정상품',value=f"{safe(REGIONS[region-1])} 독점 역할 상품 **4개**\n{period_key(config,stamp)}부터 {config.get('limited_rotation_months',3)}개월",inline=False)
+        embed.add_field(name='🎁 가상 수집품',value='칭호·배지·아이템·프로필 꾸미기 상품 · 구매 후 인벤토리 보관',inline=False)
         embed.add_field(name='🗓️ 다음 한정 상품 교체',value=f'<t:{next_rotation(config,stamp)}:F>',inline=False)
         embed.set_footer(text=f"Nexus | 국영 상점 · {config.get('limited_rotation_months',3)}개월마다 1일 00:00 KST")
         return embed
@@ -128,15 +137,21 @@ class StateShops(commands.Cog):
         config=config or self.load_catalog()
         items=products(config,region,category,stamp)
         limited=category=='limited'
-        label='✨ 지역한정상품' if limited else '📦 고정상품'
+        label='🎉 공휴일 한정상품' if category=='holiday' else '✨ 지역한정상품' if limited else '📦 고정상품'
         period=period_key(config,stamp)
         note=f'{period} 시작 · {safe(REGIONS[region-1])} 지역 독점' if limited else '모든 지역 상점 공통 상품'
         embed=create_embed(f'{label} | {REGIONS[region-1]}',note,discord.Color(0x9B59B6 if limited else 0x3498DB))
         if limited and period not in config['monthly_products']:
             embed.description+='\n이번 기간 상품 등록을 기다리고 있습니다. 이전 기간 상품을 계속 판매하지 않습니다.'
+        if config.get('_holiday_names'):
+            embed.description+='\n공휴일: '+', '.join(config['_holiday_names'])+' · 당일 가격에 최고 할인율 적용'
+        if category=='holiday' and not items:
+            embed.description+='\n오늘 판매 중인 공휴일 한정 역할 상품이 없습니다.'
         for index,item in enumerate(items,1):
             ready=bool(item.get('role_id')) and item.get('price') is not None
             value=(f"역할: <@&{item['role_id']}>\n가격: **{nex(item['price'])}**" if ready else '역할·가격 설정 대기')
+            if ready and item.get('discount_percent'):
+                value+=f"\n당일 변동가 {nex(item['market_price'])} → {item['discount_percent']}% 할인"
             if item.get('description'):
                 value+='\n'+safe(item['description'])
             embed.add_field(name=f'{index}. {safe(item["name"])}',value=value,inline=False)

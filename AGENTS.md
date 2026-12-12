@@ -2,7 +2,7 @@
 
 - 안내는 한국어로 한다.
 - secret, env 등 비밀스러운 이름의 파일은 사용자에게 질문한 뒤 접근한다.
-- 2026-12-05부터 토큰 등 비밀 값만 환경변수·.env에 두고 채널·역할 ID·국가 설정은 루트 config.json을 사용한다. 기존 공개 설정 이전·정리는 사용자 승인으로 완료했다.
+- 토큰 등 비밀 값만 환경변수·.env에 둔다. 루트 config.json은 includes 목록이며 공개 설정은 config/channels.json·roles.json·nation.json·server.json·tickets.json·paths.json으로 나뉜다. Nex 가격·보상·자동제재 벌금은 config/nex.json을 사용한다. util.public_config 및 util.config_values를 통해 읽고 기존 분할 파일에 저장한다.
 - 필요한 설계를 질문했다면 답변할 시간을 약 10분 제공한다. 필수 답변 없이 임의로 정책을 결정하지 않는다.
 - 변경 후 기본 구문 검사·모듈 및 공식 명령어 로딩·변경 관련 핵심 동작 검증을 수행한다. 과거의 검증 생략 요청은 최신 검증 요청으로 대체되었다.
 - 검증은 임시 DB·가짜 Discord 객체를 사용한다. 실제 DB의 재산을 변경하거나 실제 Discord 제재·송금·메시지를 실행하지 않는다.

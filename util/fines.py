@@ -44,6 +44,36 @@ def require_fine_change(cursor, interaction, guild_id, fine):
         raise ValueError("기존 벌금 변경 결과가 불명확하여 수동 확인이 필요합니다.")
 
 
+def levy_automatic_fine(db,source_action,amount,bot_id,stamp):
+    """기존 자동 감지 한 건에 벌금 원장을 연결하고 잔액 범위 징수·미납을 한 번만 기록한다."""
+    validate_amount(amount)
+    with transaction(db) as cursor:
+        source=select_one(cursor,'moderation_actions',{'id':source_action})
+        if not source or source['source'] not in ('automatic','spam') or source['is_false_positive'] or source['is_revoked']:
+            raise ValueError('유효한 자동제재 기록에만 벌금을 연결할 수 있습니다.')
+        previous=select_one(cursor,'moderation_actions',{'message_id':-source_action})
+        if previous:
+            if previous['source']!='automatic_fine' or previous['user_id']!=source['user_id']:raise ValueError('자동 벌금 요청이 충돌했습니다.')
+            return dict(action_id=previous['id'],amount=previous['fine_amount'],paid=previous['fine_paid'],due=previous['fine_due']),False
+        account=active_account(cursor,source['user_id']);paid=min(account['balance'],amount);due=amount-paid
+        reason=f"자동제재 #{source_action} · {source['reason']}"
+        action_id=insert_data(cursor,'moderation_actions',dict(message_id=-source_action,guild_id=source['guild_id'],
+            channel_id=source['channel_id'],user_id=source['user_id'],source='automatic_fine',executor_id=bot_id,
+            rule_ids=source['rule_ids'],matched_words=source['matched_words'],punishment_type='fine',reason=reason,
+            department_id=source.get('department_id'),created_at=stamp,finished_at=stamp,sanction_status='success',
+            status='success',notice_status='pending',fine_amount=amount,fine_paid=paid,fine_due=due))
+        punishment_id=insert_data(cursor,'punishments',dict(user_id=source['user_id'],admin_id=bot_id,punishment_type='fine',
+            reason=reason,fine=amount,created_at=stamp,is_automatic=1))
+        update_data(cursor,'moderation_actions',{'punishment_id':punishment_id},{'id':action_id})
+        insert_data(cursor,'financial_fines',dict(action_id=action_id,punishment_id=punishment_id,user_id=source['user_id'],
+            assessed=amount,paid=paid,created_at=stamp,updated_at=stamp))
+        move_money(cursor,f"user:{source['user_id']}",'treasury',paid,'fine',f'automatic-fine:{source_action}',stamp,reason)
+        detail=f'원 제재 #{source_action} / 부과 {amount} / 납부 {paid} / 미납 {due} Nex'
+        audit_change(cursor,bot_id,'자동 벌금 부과',detail,source['user_id'])
+        log_result(cursor,'집행 완료','success',detail,action_id,bot_id)
+        return dict(action_id=action_id,amount=amount,paid=paid,due=due),True
+
+
 def unpaid_fines(cursor, user_id, guild_id):
     """지정 서버 본인의 유효한 미납 벌금을 오래된 순서로 반환한다."""
     return cursor.execute("""SELECT f.* FROM financial_fines f JOIN moderation_actions a ON a.id=f.action_id
@@ -162,7 +192,7 @@ def reduce_fines(db, interaction, target, amount, stamp, guild_id):
             if budget is not None:
                 budget -= reduction
         if not changes:
-            raise ValueError("감형할 유효 벌금이 없습니다. 신규 벌금 원장에 연결된 기록만 처리합니다.")
+            raise ValueError("감형할 수 있는 벌금 기록이 없습니다.")
         refund_total = sum(item[2] for item in changes)
         if not treasury_retired(cursor) and cursor.execute("SELECT balance FROM treasury WHERE id=1").fetchone()[0] < refund_total:
             raise ValueError("국고 잔액이 환불액보다 부족합니다. 이번 감형 전체를 취소했습니다.")

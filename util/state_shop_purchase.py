@@ -147,9 +147,11 @@ class RolePurchaseService:
         embed=create_embed('🛒 역할 상품 구매 확인',f"**{safe(item['name'])}** · {REGIONS[item['region']-1]}",discord.Color(0xD4AF37))
         for name,value in [('지급 역할',f"<@&{row['role_id']}>"),('최종 결제 금액',f"**{nex(row['price'])}**"),('구매 전 잔액',nex(balance)),('구매 후 잔액',nex(balance-row['price']))]:
             embed.add_field(name=name,value=value,inline=False)
+        if item.get('discount_percent'):
+            embed.add_field(name='공휴일 할인', value=f"당일 변동 가격 {nex(item['market_price'])} · 최고 할인율 {item['discount_percent']}%\n할인 후 소수 금액은 정수 Nex로 올림합니다.", inline=False)
         if item['period_end']:
             embed.add_field(name='한정 상품 판매 종료',value=f"<t:{item['period_end']}:F>\n구매한 역할은 교체 이후에도 유지됩니다.",inline=False)
-        embed.set_footer(text='Nexus | 결제 금액 소각 · 수수료 없음 · 5분 내 확인')
+        embed.set_footer(text='Nexus | 수수료 없음 · 5분 내 구매 확인')
         return embed
 
     async def show_quote(self,interaction,region,category,product):

@@ -80,6 +80,7 @@ class Executions(commands.Cog):
     async def isolate(self, guild, action_id):
         """관리 역할·상위 역할을 보존하고 제거 가능한 역할 대신 감옥 역할만 부여한다."""
         row = select_one(db.cursor(), "scheduled_executions", {"action_id": action_id})
+        if not row or row['status'] not in ('preparing','scheduled'):return
         member = await guild.fetch_member(row["user_id"])
         if member.id == guild.owner_id or member.bot:
             raise ValueError("서버 소유자 또는 봇으로 변경된 대상은 자동 제재하지 않습니다.")
@@ -101,12 +102,58 @@ class Executions(commands.Cog):
             if row and row["error"] != text:
                 log_result(cursor, "예약 제재 실패", "failed", text, action_id, self.bot.user.id)
 
+    async def cancel_selected(self,interaction,ident):
+        """선택한 예약만 취소하고 재시작 후에도 격리 역할 복구를 이어간다."""
+        from util.sanction_cancel import require_cancel
+        if not interaction.response.is_done():await interaction.response.defer(ephemeral=True)
+        async with self.lock:
+            action=select_one(db.cursor(),'moderation_actions',{'id':ident})
+            require_cancel(db.cursor(),interaction,self.bot.target_guild.id,action)
+            stamp=int(time.time())
+            with transaction(db) as cursor:
+                update_data(cursor,'moderation_actions',dict(is_revoked=1,revoked_by=interaction.user.id,revoked_at=stamp,revoke_reason='/제재 감형 · 예약 취소'),{'id':ident})
+                update_data(cursor,'scheduled_executions',{'status':'restoring','next_run':0},{'action_id':ident})
+                log_result(cursor,'처벌 취소','success','예약 처형 취소 · 격리 역할 복구 대기',ident,interaction.user.id)
+                audit_change(cursor,interaction.user.id,'예약 처형 취소',f'#{ident}',action['user_id'])
+            try:await self.restore_cancelled(interaction.guild,ident)
+            except Exception as error:
+                self.save_error(ident,error)
+                text='역할 복구는 자동 재시도합니다.'
+            else:text='격리 이전 역할을 복구했습니다.'
+        await interaction.followup.send(f'처벌 #{ident} 예약을 취소했습니다. {text}',ephemeral=True)
+
+    async def restore_cancelled(self,guild,ident):
+        """예약 당시 역할을 복원하되 다른 감옥 제재나 이후 지역 역할을 보호한다."""
+        row=select_one(db.cursor(),'scheduled_executions',{'action_id':ident})
+        if not row or row['status']!='restoring':return
+        if db.execute("SELECT 1 FROM scheduled_executions WHERE user_id=? AND action_id<>? AND status IN ('preparing','scheduled')",(row['user_id'],ident)).fetchone():
+            raise ValueError('다른 예약 제재가 진행 중이므로 역할 복구를 보류합니다.')
+        jail=db.execute('SELECT 1 FROM prison_sentences WHERE user_id=? AND active=1 AND (ends_at IS NULL OR ends_at>?)',(row['user_id'],int(time.time()))).fetchone()
+        if jail:raise ValueError('다른 감옥 제재가 끝난 후 역할을 복구합니다.')
+        try:member=await guild.fetch_member(row['user_id'])
+        except discord.NotFound:raise ValueError('재입장 후 역할 복구를 재시도합니다.') from None
+        if not guild.me or not guild.me.guild_permissions.manage_roles:raise ValueError('역할 관리 권한이 필요합니다.')
+        region_ids={r[0] for r in db.execute('SELECT role_id FROM departments WHERE role_id IS NOT NULL')}
+        current_regions={r.id for r in member.roles if r.id in region_ids}
+        wanted=[]
+        for role_id in json.loads(row['original_roles']):
+            role=guild.get_role(role_id)
+            if role is None or role.is_default() or role.managed or role in member.roles:continue
+            if role_id in region_ids and current_regions and role_id not in current_regions:continue
+            if role>=guild.me.top_role:raise ValueError('복구할 역할보다 봇 역할을 높여주세요.')
+            wanted.append(role)
+        if wanted:await member.add_roles(*wanted,reason=f'Nexus 예약 제재 #{ident} 취소 역할 복구')
+        prison=self.bot.get_cog('Prison').configured_role(guild)
+        if prison in member.roles and prison.id not in json.loads(row['original_roles']):
+            await member.remove_roles(prison,reason=f'Nexus 예약 제재 #{ident} 취소')
+        with transaction(db) as cursor:update_data(cursor,'scheduled_executions',{'status':'cancelled','error':None},{'action_id':ident})
+
     async def execute(self, guild, row):
         """기한이 지난 예약의 실제 차단 상태를 확인한 뒤 한 번만 완료로 기록한다."""
         action = select_one(db.cursor(), "moderation_actions", {"id": row["action_id"]})
         if action["is_revoked"] or action["is_false_positive"]:
             with transaction(db) as cursor:
-                update_data(cursor, "scheduled_executions", {"status": "cancelled"}, {"action_id": row["action_id"]})
+                cursor.execute("UPDATE scheduled_executions SET status='cancelled' WHERE action_id=? AND status IN ('preparing','scheduled')",(row['action_id'],))
             return
         if row["user_id"] == guild.owner_id or row["user_id"] == self.bot.user.id:
             raise ValueError("현재 서버 소유자 또는 봇은 차단하지 않습니다.")
@@ -130,6 +177,10 @@ class Executions(commands.Cog):
         guild = self.bot.get_guild(self.bot.target_guild.id)
         if guild is None:
             return
+        for restoring in db.execute("SELECT action_id FROM scheduled_executions WHERE status='restoring' AND next_run<=?",(int(time.time()),)).fetchall():
+            try:
+                async with self.lock:await self.restore_cancelled(guild,restoring['action_id'])
+            except Exception as error:self.save_error(restoring['action_id'],error)
         rows = db.execute("SELECT * FROM scheduled_executions WHERE status IN ('preparing','scheduled') AND next_run<=? ORDER BY due_at,action_id", (int(time.time()),)).fetchall()
         for row in rows:
             try:

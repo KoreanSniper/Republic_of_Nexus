@@ -10,8 +10,10 @@ class DebateBridge:
 
     def __init__(self,path=None):
         """공개 설정의 별도 토론 DB를 열며 토큰·시민 재산 DB에는 접근하지 않는다."""
-        from util.election_schedule import ROOT,load_elections
-        path=Path(path or load_elections()['debate'].get('bridge_path','data/election_debate.db'))
+        import json
+        ROOT = Path(__file__).resolve().parents[1]
+        config = json.loads((ROOT/'config/elections.json').read_text(encoding='utf-8-sig'))
+        path=Path(path or config['debate'].get('bridge_path','data/election_debate.db'))
         path=(ROOT/path).resolve() if not path.is_absolute() else path.resolve()
         if any(word in part.lower() for part in path.parts for word in ('secret','.env','token')):
             raise ValueError('토론 연동 DB는 비밀 파일 이름으로 지정하지 마세요.')
@@ -39,9 +41,8 @@ class DebateBridge:
 
     def connect(self):
         """짧은 처리마다 독립적인 SQLite 연결을 만든다."""
-        db=sqlite3.connect(self.path,timeout=1)
-        db.row_factory=sqlite3.Row
-        return db
+        from util.database_runtime import open_database
+        return open_database(self.path,busy_ms=1000)
 
     def stream(self,ident,guild,voice,status,start,end):
         """국가 측에서 확정한 일정과 현재 상태만 전용 연동 원장에 반영한다."""
@@ -124,3 +125,11 @@ class DebateBridge:
         """직접 음성으로 선택을 바꾼 슬롯의 대기·재생 음성을 취소 표시한다."""
         with closing(self.connect()) as db,db:
             db.execute("UPDATE debate_jobs SET status='cancelled',finished_at=? WHERE stream_id=? AND slot_id=? AND status IN ('pending','preparing','playing')",(stamp,stream,slot))
+
+    def close_except(self,guild,current,stamp):
+        """현재 선거가 아닌 토론 스트림과 미완료 음성을 취소 상태로 보관한다."""
+        with closing(self.connect()) as db,db:
+            rows=db.execute("SELECT id FROM debate_streams WHERE guild_id=? AND status='active' AND (? IS NULL OR id!=?)",(guild,current,current)).fetchall()
+            for row in rows:
+                db.execute("UPDATE debate_streams SET status='closed' WHERE id=?",(row[0],))
+                db.execute("UPDATE debate_jobs SET status='cancelled',finished_at=? WHERE stream_id=? AND status IN ('pending','preparing','playing')",(stamp,row[0]))

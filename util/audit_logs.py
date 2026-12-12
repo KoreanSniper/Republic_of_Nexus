@@ -117,6 +117,8 @@ class AuditCommandTree(app_commands.CommandTree):
         """지정 서버만 허용하고 명령 실행 전에 인자를 제외한 메타데이터를 기록한다."""
         if interaction.guild_id != self.client.target_guild.id:
             return False
+        from util.system_runtime import allow_interaction
+        if not await allow_interaction(self.client,interaction):return False
         audit = self.client.get_cog("AuditLogs")
         if audit:
             try:
@@ -134,3 +136,6 @@ class AuditCommandTree(app_commands.CommandTree):
             except Exception:
                 LOGGER.exception("명령 실패 로그 저장 실패")
         await super().on_error(interaction, error)
+        if not interaction.response.is_done():
+            system=self.client.get_cog('System')
+            if system:await system.explain(interaction,getattr(error,'original',error))

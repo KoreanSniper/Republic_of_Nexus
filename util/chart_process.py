@@ -16,7 +16,7 @@ LIMITERS = weakref.WeakKeyDictionary()
 
 async def chart_image(kind, points):
     """한 번에 하나의 그래프를 만들고 시간 초과·취소 시 해당 자식만 종료한다."""
-    if kind not in ('treasury','shop') or not points or len(points) > 366:
+    if kind not in ('shop','stock') or not points or len(points) > 366:
         raise ValueError('그래프 종류 또는 표시할 잔액 기록을 확인하세요.')
     loop = asyncio.get_running_loop()
     guard = LIMITERS.setdefault(loop, asyncio.Lock())

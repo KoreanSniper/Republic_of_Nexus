@@ -1,0 +1,42 @@
+{
+  "initial_price": {
+    "$nex": "stocks.initial_price"
+  },
+  "interval_seconds": 60,
+  "change_bps": 1000,
+  "floor_price": {
+    "$nex": "stocks.floor_price"
+  },
+  "low_threshold": {
+    "$nex": "stocks.low_threshold"
+  },
+  "high_threshold": {
+    "$nex": "stocks.high_threshold"
+  },
+  "high_limit": {
+    "$nex": "stocks.high_limit"
+  },
+  "high_up_ppm": 50000,
+  "fee_bps": {
+    "$nex": "stocks.fee_bps"
+  },
+  "holding_limit": 100,
+  "batch_minutes": 240,
+  "minute_days": 7,
+  "hour_days": 90,
+  "daily_user_shares": 1000,
+  "daily_user_turnover": {
+    "$nex": "stocks.daily_user_turnover"
+  },
+  "daily_user_mint": {
+    "$nex": "stocks.daily_user_mint"
+  },
+  "daily_global_mint": {
+    "$nex": "stocks.daily_global_mint"
+  },
+  "backup_hours": 24,
+  "backup_keep": 7,
+  "checkpoint_minutes": 30,
+  "channel_id": "1580212431169388704",
+  "test_channel_id": "1577658794715127898"
+}

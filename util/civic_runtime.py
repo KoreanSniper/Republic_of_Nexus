@@ -20,7 +20,6 @@ def migrate_civic(db):
         cursor.execute("CREATE TABLE IF NOT EXISTS scheduled_executions (action_id INTEGER PRIMARY KEY REFERENCES moderation_actions(id),user_id INTEGER NOT NULL,due_at INTEGER NOT NULL,original_roles TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'preparing',next_run INTEGER NOT NULL DEFAULT 0,error TEXT,completed_at INTEGER)")
         cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS one_scheduled_execution ON scheduled_executions(user_id) WHERE status IN ('preparing','scheduled')")
         cursor.execute("CREATE TABLE IF NOT EXISTS citizenship_grants (user_id INTEGER PRIMARY KEY,requested_at INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'pending',error TEXT)")
-        cursor.execute("CREATE TABLE IF NOT EXISTS law_threads (group_key TEXT PRIMARY KEY,name TEXT NOT NULL,thread_id INTEGER)")
         cursor.execute("CREATE TABLE IF NOT EXISTS transport_services (id INTEGER PRIMARY KEY,departure INTEGER NOT NULL REFERENCES departments(id),destination INTEGER NOT NULL REFERENCES departments(id),transport_id INTEGER NOT NULL REFERENCES transport_types(id),price INTEGER NOT NULL CHECK(price>=0),duration_seconds INTEGER NOT NULL CHECK(duration_seconds>0),is_active INTEGER NOT NULL DEFAULT 1,CHECK(departure!=destination))")
         for name, definition in {"request_key": "TEXT", "history_id": "INTEGER REFERENCES travel_history(id)",
                                  "next_run": "INTEGER NOT NULL DEFAULT 0", "error": "TEXT", "travel_role_id": "INTEGER"}.items():

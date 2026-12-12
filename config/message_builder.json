@@ -1,0 +1,13 @@
+{
+  "draft_interval_seconds": 3,
+  "publish_interval_seconds": 30,
+  "response_interval_seconds": 3,
+  "maximum_drafts_per_user": 10,
+  "draft_retention_days": 7,
+  "allowed_link_schemes": ["https"],
+  "blocked_hosts": [],
+  "reserved_identity_words": ["관리자", "국왕", "공식", "국가기관", "국가뉴스", "Nexus", "넥서스"],
+  "maximum_buttons": 20,
+  "maximum_fields": 25,
+  "maximum_options": 25
+}

@@ -1,0 +1,12 @@
+{
+  "enabled": true,
+  "messages_per_box": 100,
+  "settle_delay_seconds": 21,
+  "excluded_channel_ids": [],
+  "grades": [
+    {"id": "common", "name": "일반", "weight": 60, "color": 9807270},
+    {"id": "uncommon", "name": "고급", "weight": 25, "color": 3066993},
+    {"id": "rare", "name": "희귀", "weight": 10, "color": 10181046},
+    {"id": "special", "name": "스페셜", "weight": 5, "color": 15844367}
+  ]
+}

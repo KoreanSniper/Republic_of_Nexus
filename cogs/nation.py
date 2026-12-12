@@ -6,7 +6,7 @@ import time
 import discord
 from discord.ext import commands, tasks
 
-from util.nation import apply_revolution_success, ensure_republic, migrate_nation, nation_labels
+from util.nation import ensure_republic, nation_labels
 from util.public_config import CONFIG_PATH, load_public_config, update_public_config
 
 LOGGER = logging.getLogger(__name__)
@@ -43,14 +43,6 @@ class Nation(commands.Cog):
             return
         config = load_public_config(self.config_path)
         active = ensure_republic(self.db, config, guild.owner_id, int(time.time()))
-        rows = self.db.execute("""SELECT r.id FROM revolutions r LEFT JOIN nation_revolution_updates u
-            ON u.revolution_id=r.id WHERE r.status='success' AND r.ended_at IS NOT NULL
-            AND u.revolution_id IS NULL ORDER BY r.ended_at,r.id""").fetchall()
-        for row in rows:
-            try:
-                apply_revolution_success(self.db, row["id"], config, int(time.time()))
-            except ValueError as error:
-                self.report(f"revolution:{row['id']}", str(error))
         active = self.db.execute("SELECT * FROM republics WHERE is_active=1").fetchone()
         labels = nation_labels(config, active["generation"])
         if str(config.get("REPUBLIC_NUMBER")) != str(labels["number"]):
@@ -103,5 +95,4 @@ class Nation(commands.Cog):
 async def setup(bot):
     """기존 혁명·공화국 테이블을 보존하고 국가 표시 처리기를 연결한다."""
     from util.db_setup import db
-    migrate_nation(db)
     await bot.add_cog(Nation(bot, db))
