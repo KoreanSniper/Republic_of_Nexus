@@ -73,7 +73,8 @@ def automatic_fine(plan):
     """도배 횟수 또는 금지어 규칙별 설정 중 최대 한 건의 벌금만 선택한다."""
     if plan.get('delete_only') or plan.get('kind') in ('review','invalid') or plan.get('fine_eligible') is False:return 0
     if 'spam_count' in plan:
-        return nex_value(f"automatic_fines.spam.{min(5,max(1,plan['spam_count']))}",0)
+        # 채널이용법 제5조에는 벌금이 없으므로 금액 설정만으로 추가하지 않는다.
+        return 0
     amounts=[nex_value('automatic_fines.banned_words.default',0)]
     for ident in plan.get('fine_rule_ids',[]):amounts.append(nex_value(f'automatic_fines.banned_words.by_rule.{ident}',0))
     return max(amounts)

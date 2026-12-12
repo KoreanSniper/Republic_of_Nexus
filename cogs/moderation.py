@@ -318,6 +318,12 @@ class Moderation(commands.Cog):
 
     async def enforce(self, message, action_id, plan):
         """삭제·제재·안내를 각각 집행하고 실제 결과를 독립적으로 기록한다."""
+        if 'spam_count' not in plan and not plan.get('delete_only'):
+            # 단어 일치만으로 구성요건·예외·고의를 확정하지 않는다.
+            plan = {**plan, 'kind':'review', 'seconds':0, 'delete':False,
+                    'fine_eligible':False, 'review_rule_ids':plan.get('fine_rule_ids',[])}
+            with transaction(db) as cursor:
+                update_data(cursor,'moderation_actions',{'punishment_type':'review','timeout_seconds':0},{'id':action_id})
         from util.config_values import automatic_fine
         fine_amount=automatic_fine(plan)
         if plan.get("delete_only"):

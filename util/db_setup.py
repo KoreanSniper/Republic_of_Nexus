@@ -485,3 +485,8 @@ migrate_system(db)
 
 from util.xp import migrate_xp
 migrate_xp(db)
+
+from util.legal_documents import migrate_legal_documents
+migrate_legal_documents(db)
+from util.legal_policy import migrate_legal_policy
+migrate_legal_policy(db)

@@ -137,6 +137,8 @@ class NexusBot(commands.Bot):
         if not getattr(self, "rules_view", None):
             self.rules_view = RulesView(cursor)
             self.add_view(self.rules_view)
+        if "cogs.legal_library" not in self.extensions:
+            await self.load_extension("cogs.legal_library")
         if "cogs.basic" not in self.extensions:
             await self.load_extension("cogs.basic")
         if "cogs.moderation" not in self.extensions:
@@ -157,6 +159,8 @@ class NexusBot(commands.Bot):
             await self.load_extension("cogs.prison")
         if "cogs.executions" not in self.extensions:
             await self.load_extension("cogs.executions")
+        if "cogs.legal_adjudication" not in self.extensions:
+            await self.load_extension("cogs.legal_adjudication")
         if "cogs.civic_services" not in self.extensions:
             await self.load_extension("cogs.civic_services")
         if "cogs.transport" not in self.extensions:
@@ -287,6 +291,7 @@ class NexusBot(commands.Bot):
                     leader.close()
 
                 print("[Nexus] 규칙 메시지 갱신 완료")
+                await self.get_cog('LegalLibrary').publish(channel, message)
                 return
 
         # 기존 메시지가 없는 경우
@@ -311,6 +316,7 @@ class NexusBot(commands.Bot):
         commit(db)
 
         print("[Nexus] 규칙 메시지 생성 완료")
+        await self.get_cog('LegalLibrary').publish(channel, message)
 
 
 def handle_console_stop(signum, frame):

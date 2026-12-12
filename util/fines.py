@@ -76,10 +76,12 @@ def levy_automatic_fine(db,source_action,amount,bot_id,stamp):
 
 def unpaid_fines(cursor, user_id, guild_id):
     """지정 서버 본인의 유효한 미납 벌금을 오래된 순서로 반환한다."""
+    from util.legal_policy import enabled
+    legal_filter = " AND NOT EXISTS (SELECT 1 FROM legal_assessments l WHERE l.action_id=a.id AND l.appealed_at IS NOT NULL AND COALESCE(l.review_outcome,'')!='uphold')" if enabled(cursor) else ''
     return cursor.execute("""SELECT f.* FROM financial_fines f JOIN moderation_actions a ON a.id=f.action_id
         WHERE f.user_id=? AND a.guild_id=? AND a.is_revoked=0 AND a.is_false_positive=0
         AND a.sanction_status='success' AND f.assessed-f.reduced-f.paid+f.refunded>0
-        ORDER BY f.created_at,f.action_id""", (user_id,guild_id)).fetchall()
+        """ + legal_filter + " ORDER BY f.created_at,f.action_id", (user_id,guild_id)).fetchall()
 
 
 def pay_unpaid_fines(db, request_id, user_id, guild_id, stamp):
@@ -130,6 +132,8 @@ def levy_fine(db, interaction, target, amount, reason, stamp, guild_id):
         if previous is not None:
             return previous, False
         level = require_authority(cursor, interaction, guild_id, "fine", amount=amount)
+        from util.legal_policy import require_legal_basis, bind_action
+        require_legal_basis(cursor, interaction, target.id, 'fine', amount, reason, stamp)
         target_level = protect_target(cursor, interaction.user, target, "fine")
         account = active_account(cursor, target.id)
         paid = min(account["balance"], amount)
@@ -147,6 +151,7 @@ def levy_fine(db, interaction, target, amount, reason, stamp, guild_id):
             "fine": amount, "created_at": stamp, "is_automatic": 0,
         })
         update_data(cursor, "moderation_actions", {"punishment_id": punishment_id}, {"id": action_id})
+        bind_action(cursor, reason, action_id)
         insert_data(cursor, "financial_fines", {"action_id": action_id, "punishment_id": punishment_id, "user_id": target.id,
                     "assessed": amount, "paid": paid, "created_at": stamp, "updated_at": stamp})
         move_money(cursor, f"user:{target.id}", "treasury", paid, "fine", request_key, stamp, f"벌금 #{action_id} 징수 · {reason}")

@@ -119,7 +119,7 @@ def claim_spam(db, message, detection, stamp, delete_only=False):
     with transaction(db) as cursor:
         if cursor.execute("SELECT 1 FROM moderation_actions WHERE message_id=?", (message.id,)).fetchone():
             return None
-        count = 0 if delete_only else cursor.execute("SELECT COUNT(*) FROM moderation_actions WHERE guild_id=? AND user_id=? AND source='spam' AND created_at>? AND is_false_positive=0",
+        count = 0 if delete_only else cursor.execute("SELECT COUNT(*) FROM moderation_actions WHERE guild_id=? AND user_id=? AND source='spam' AND created_at>? AND is_false_positive=0 AND is_revoked=0 AND sanction_status!='failed'",
                                (message.guild.id,message.author.id,stamp-86400)).fetchone()[0]+1
         seconds = 0 if delete_only else {1:0,2:60,3:300,4:1800}.get(count,3600)
         kind = "delete_only" if delete_only else "timeout" if seconds else "warn"

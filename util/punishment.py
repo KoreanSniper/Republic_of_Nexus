@@ -42,6 +42,8 @@ def require_authority(cursor, interaction, guild_id, kind, seconds=0, amount=0):
     actor = interaction.user
     if actor.id == interaction.guild.owner_id:
         return 0
+    if kind in ('ban', 'confiscate'):
+        raise app_commands.CheckFailure('재산몰수와 영구 차단은 국왕이 확인해야 합니다.')
     rows = member_policies(cursor, actor)
     allowed = [row for row in rows if row[FLAGS[kind]]]
     if not allowed:
@@ -82,6 +84,8 @@ def claim_manual(db, request_id, interaction, target, kind, reason, seconds, act
         existing = select_one(cursor, "moderation_actions", {"message_id": request_id})
         if existing:
             return existing["id"], False
+        from util.legal_policy import require_legal_basis, bind_action
+        require_legal_basis(cursor, interaction, target.id, kind, seconds if kind == 'timeout' else 0, reason)
         action_id = insert_data(cursor, "moderation_actions", {
             # 수동 건의 message_id에는 실제 메시지 대신 전역 고유 interaction ID를 보관한다.
             "message_id": request_id, "guild_id": interaction.guild_id,
@@ -94,6 +98,7 @@ def claim_manual(db, request_id, interaction, target, kind, reason, seconds, act
         })
         if reservation is not None:
             insert_data(cursor, "scheduled_executions", {"action_id": action_id, **reservation})
+        bind_action(cursor, reason, action_id)
         audit_change(cursor, interaction.user.id, "수동 처벌 예약", f"처리 #{action_id} / {KINDS[kind]} / {reason}", target.id)
         return action_id, True
 

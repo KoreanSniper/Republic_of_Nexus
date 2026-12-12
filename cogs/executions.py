@@ -155,6 +155,18 @@ class Executions(commands.Cog):
             with transaction(db) as cursor:
                 cursor.execute("UPDATE scheduled_executions SET status='cancelled' WHERE action_id=? AND status IN ('preparing','scheduled')",(row['action_id'],))
             return
+        from util.legal_policy import enabled
+        legal = db.execute('SELECT finalized_at,appealed_at,review_outcome FROM legal_assessments WHERE action_id=?',(row['action_id'],)).fetchone() if enabled(db.cursor()) else None
+        if legal and (not legal['finalized_at'] or (legal['appealed_at'] and legal['review_outcome']!='uphold')):
+            with db:
+                db.execute('UPDATE scheduled_executions SET next_run=? WHERE action_id=?',(int(time.time())+60,row['action_id']))
+            return
+        if legal:
+            due = next_execution_time(legal['finalized_at'])
+            if int(time.time()) < due:
+                with db:
+                    db.execute('UPDATE scheduled_executions SET due_at=?,next_run=? WHERE action_id=?',(due,min(due,int(time.time())+60),row['action_id']))
+                return
         if row["user_id"] == guild.owner_id or row["user_id"] == self.bot.user.id:
             raise ValueError("현재 서버 소유자 또는 봇은 차단하지 않습니다.")
         if not guild.me.guild_permissions.ban_members:

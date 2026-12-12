@@ -30,6 +30,8 @@ def confiscate(db,interaction,target,reason,expected_amount,request_id,stamp,gui
         previous=prior_request(cursor,key,'confiscation',interaction.user.id,parameters)
         if previous is not None:return previous,False
         amount,level,target_level=confiscation_quote(cursor,interaction,target,guild_id)
+        from util.legal_policy import require_legal_basis, bind_action
+        require_legal_basis(cursor,interaction,target.id,'confiscate',0,reason,stamp)
         if amount!=expected_amount:raise ValueError('확인 이후 대상 잔액이 변경되었습니다. 재산몰수 명령을 다시 실행해주세요.')
         action=insert_data(cursor,'moderation_actions',dict(message_id=request_id,guild_id=guild_id,channel_id=interaction.channel_id,
             user_id=target.id,rule_ids='[]',punishment_type='confiscate',reason=reason,source='manual',executor_id=interaction.user.id,
@@ -38,6 +40,7 @@ def confiscate(db,interaction,target,reason,expected_amount,request_id,stamp,gui
         punishment=insert_data(cursor,'punishments',dict(user_id=target.id,admin_id=interaction.user.id,punishment_type='confiscate',
             reason=reason,confiscated_amount=amount,created_at=stamp,is_automatic=0))
         update_data(cursor,'moderation_actions',{'punishment_id':punishment},{'id':action})
+        bind_action(cursor,reason,action)
         change_balance(cursor,f'user:{target.id}',-amount,stamp)
         insert_data(cursor,'transactions',dict(sender_id=target.id,receiver_id=None,amount=amount,tax=0,transaction_type='confiscation',
             description=f'재산몰수 #{action} · {reason}'[:300],created_at=stamp,source_account=f'user:{target.id}',

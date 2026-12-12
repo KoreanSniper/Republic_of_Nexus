@@ -48,7 +48,8 @@ def create_rules_embed(cursor, page: int = 1):
 
     embed.set_thumbnail(url="attachment://leader.png")
     has_threads=cursor.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='law_threads'").fetchone()
-    threads = cursor.execute("SELECT name,thread_id FROM law_threads WHERE thread_id IS NOT NULL ORDER BY group_key").fetchall() if has_threads else []
+    has_legal=cursor.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legal_publications'").fetchone()
+    threads = cursor.execute("SELECT key AS name,thread_id FROM legal_publications WHERE thread_id IS NOT NULL ORDER BY key").fetchall() if has_legal else cursor.execute("SELECT name,thread_id FROM law_threads WHERE thread_id IS NOT NULL ORDER BY group_key").fetchall() if has_threads else []
     if threads:
         # 스레드 멘션은 서버 ID 없이도 해당 서버 안에서 올바른 스레드로 연결됩니다.
         links = "\n".join(f"<#{row['thread_id']}>" for row in threads)

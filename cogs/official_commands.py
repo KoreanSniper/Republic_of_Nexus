@@ -190,26 +190,28 @@ class OfficialCommands(commands.Cog):
         token = getattr(self.bot.http, "token", None)
         message = redact_content(message, token)
         reason = redact_content(reason, token)
-        await cog.execute_punishment(interaction, user.id, "warn", reason, warning_message=message)
+        await self.bot.get_cog('LegalAdjudication').begin(interaction,user,'warn',reason=reason,message=message)
 
     @sanctions.command(name="감옥", description="감옥 역할을 부여하고 형기를 저장하며 만료 시 석방합니다.")
     async def imprison(self, interaction: discord.Interaction, user: discord.Member, time: str, reason: str = ""):
         """복합 기간 또는 -1을 받아 영구 형기 처리기에 전달한다."""
         cog = self.bot.get_cog("Prison")
-        await cog.imprison(interaction, user, time, redact_content(reason, getattr(self.bot.http, "token", None)))
+        from util.sentence_time import parse_sentence_time
+        await self.bot.get_cog('LegalAdjudication').begin(interaction,user,'prison',parse_sentence_time(time).total_seconds(),
+            redact_content(reason,getattr(self.bot.http,'token',None)))
 
     @sanctions.command(name="처형", description="역할 격리 후 다음 한국 시간 오후 10시에 예약 BAN을 집행합니다.")
     async def execution(self, interaction: discord.Interaction, user: discord.Member, reason: str = ""):
         """확인 화면을 거쳐 영구 보관되는 예약 제재로 연결한다."""
         cog = self.bot.get_cog("Punishments")
-        await cog.ban.callback(cog, interaction, user, redact_content(reason, getattr(self.bot.http, "token", None)))
+        await self.bot.get_cog('LegalAdjudication').begin(interaction,user,'ban',reason=redact_content(reason,getattr(self.bot.http,'token',None)))
 
-    @sanctions.command(name="벌금", description="시민에게 벌금을 부과하고 가능한 금액을 징수하여 국고에 귀속합니다.")
+    @sanctions.command(name="벌금", description="법률 판단서를 확인해 벌금을 부과하고 부족분은 미납으로 기록합니다.")
     async def fine(self, interaction: discord.Interaction, user: discord.Member,
                    nex: app_commands.Range[int, 1, 1000000000000], reason: str = ""):
         """명세의 필수 대상·Nex와 선택 사유를 벌금 처리기로 전달한다."""
-        await self.bot.get_cog("Fines").levy(interaction, user, nex,
-                                             redact_content(reason, getattr(self.bot.http, "token", None)))
+        await self.bot.get_cog('LegalAdjudication').begin(interaction,user,'fine',nex,
+            redact_content(reason,getattr(self.bot.http,'token',None)))
 
     @sanctions.command(name='감형',description='처벌 번호를 직접 입력하거나 자동완성에서 선택해 해당 처벌을 취소합니다.')
     async def reduce(self,interaction:discord.Interaction,처벌:str):
@@ -224,7 +226,7 @@ class OfficialCommands(commands.Cog):
     @sanctions.command(name='재산몰수',description='확인 후 대상 계좌의 보유 Nex 전액을 몰수합니다.')
     async def confiscation(self,interaction:discord.Interaction,user:discord.Member,reason:str=''):
         """관리자 몰수 권한과 최종 확인을 기존 금융 제재 처리기에 연결한다."""
-        await self.bot.get_cog('Fines').confiscation(interaction,user,
+        await self.bot.get_cog('LegalAdjudication').begin(interaction,user,'confiscate',reason=
             redact_content(reason,getattr(self.bot.http,'token',None)))
 
 
