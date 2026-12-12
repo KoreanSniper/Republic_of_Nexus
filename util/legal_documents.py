@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import time
 from pathlib import Path
 
@@ -26,6 +27,49 @@ def split_text(text, limit=3400):
     if chunk.strip():
         pages.append(chunk.rstrip())
     return pages or ['내용이 없습니다.']
+
+
+def refresh_constitution_pages(db, now=None):
+    """헌법·세부 법률·부칙을 원문 변경 없이 하나의 페이지 목록으로 구성한다."""
+    constitution=db.execute("SELECT content FROM legal_documents WHERE key='constitution'").fetchone()
+    supplement=db.execute("SELECT content FROM legal_documents WHERE key='supplement'").fetchone()
+    if not constitution or not supplement:
+        raise ValueError('헌법과 부칙 원문이 필요합니다.')
+    text=constitution[0]
+    headings=list(re.finditer(r'^## (전문|제\d+장[^\n]*)\s*$',text,re.MULTILINE))
+    if not headings:
+        raise ValueError('헌법의 전문·장 제목을 찾을 수 없습니다.')
+    sections=[]
+    for index,heading in enumerate(headings):
+        end=headings[index+1].start() if index+1<len(headings) else len(text)
+        sections.append(('📖 Nexus 헌법 · '+heading.group(1).strip(),text[heading.end():end].strip()))
+    for key in ('criminal','channels','procedure','economy','elections','citizenship'):
+        law=db.execute('SELECT title,content FROM legal_documents WHERE key=?',(key,)).fetchone()
+        if law is None:
+            raise ValueError('필수 세부 법률이 없습니다: '+key)
+        title='📖 '+re.sub(r'^제\d+편\s+','',law[0])
+        chapters=list(re.finditer(r'^## (제\d+장[^\n]*)\s*$',law[1],re.MULTILINE))
+        if not chapters:
+            sections.append((title,law[1]))
+        else:
+            for index,heading in enumerate(chapters):
+                end=chapters[index+1].start() if index+1<len(chapters) else len(law[1])
+                sections.append((title+' · '+heading.group(1).strip(),law[1][heading.end():end].strip()))
+    sections.append(('📖 Nexus 헌법 · 부칙',supplement[0]))
+    pages=[]
+    for title,body in sections:
+        chunks=split_text(body)
+        for index,chunk in enumerate(chunks):
+            suffix=f' ({index+1}/{len(chunks)})' if len(chunks)>1 else ''
+            pages.append((title+suffix,chunk))
+    current=db.execute('SELECT title,content FROM rules ORDER BY page').fetchall()
+    if [tuple(row) for row in current]==pages:
+        return False
+    stamp=int(time.time()) if now is None else now
+    db.execute('DELETE FROM rules')
+    for page,(title,content) in enumerate(pages,1):
+        db.execute('INSERT INTO rules(page,title,content,updated_at) VALUES (?,?,?,?)',(page,title,content,stamp))
+    return True
 
 
 def migrate_legal_documents(db, path=None, now=None):
@@ -53,6 +97,7 @@ def migrate_legal_documents(db, path=None, now=None):
         if previous:
             if previous[0] != checksum:
                 raise ValueError('설치된 법률 버전을 덮어쓸 수 없습니다. 문안을 변경했다면 새 버전을 지정하세요.')
+            refresh_constitution_pages(db,now)
             return False
         old = db.execute('SELECT id,page,title,content,updated_at FROM rules ORDER BY page').fetchall()
         db.execute('INSERT INTO legal_rule_archive VALUES (?,?,?)',
@@ -63,11 +108,5 @@ def migrate_legal_documents(db, path=None, now=None):
             db.execute('''INSERT INTO legal_documents VALUES (?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET
                 title=excluded.title,content=excluded.content,version=excluded.version,updated_at=excluded.updated_at''',
                        (doc['key'], doc['title'], doc['content'], payload['version'], now))
-        constitution = next(doc for doc in docs if doc['key'] == 'constitution')
-        supplement = next(doc for doc in docs if doc['key'] == 'supplement')
-        pages = split_text(constitution['content'] + '\n\n# 부칙\n' + supplement['content'])
-        db.execute('DELETE FROM rules')
-        for page, content in enumerate(pages, 1):
-            db.execute('INSERT INTO rules(page,title,content,updated_at) VALUES (?,?,?,?)',
-                       (page, '📖 Nexus 헌법', content, now))
+        refresh_constitution_pages(db,now)
         return True

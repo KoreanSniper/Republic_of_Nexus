@@ -47,19 +47,11 @@ def create_rules_embed(cursor, page: int = 1):
 
 
     embed.set_thumbnail(url="attachment://leader.png")
-    has_threads=cursor.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='law_threads'").fetchone()
-    has_legal=cursor.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='legal_publications'").fetchone()
-    threads = cursor.execute("SELECT key AS name,thread_id FROM legal_publications WHERE thread_id IS NOT NULL ORDER BY key").fetchall() if has_legal else cursor.execute("SELECT name,thread_id FROM law_threads WHERE thread_id IS NOT NULL ORDER BY group_key").fetchall() if has_threads else []
-    if threads:
-        # 스레드 멘션은 서버 ID 없이도 해당 서버 안에서 올바른 스레드로 연결됩니다.
-        links = "\n".join(f"<#{row['thread_id']}>" for row in threads)
-        if len(links) <= 1024 and len(embed) + len(links) + 6 <= 6000:
-            embed.add_field(name="법률 스레드", value=links, inline=False)
     return embed, leader
 
 
 class RulesView(discord.ui.View):
-    """재시작 후에도 메시지의 표시 페이지를 읽어 헌법을 넘기는 영구 버튼이다."""
+    """재시작 후에도 표시 페이지를 읽어 헌법과 세부 법률을 넘기는 영구 버튼이다."""
 
     def __init__(self, cursor, page: int = 1):
         """기존 규칙 DB 커서와 영구 페이지 버튼을 초기화한다."""

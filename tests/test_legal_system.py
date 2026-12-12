@@ -42,6 +42,13 @@ class LegalTests(unittest.TestCase):
         self.assertEqual(archived[0][3],'기존 원문')
         self.assertFalse(migrate_legal_documents(self.db,now=300))
         self.assertEqual(len(catalog(self.db.cursor())[0]),21)
+        titles=[row[0] for row in self.db.execute('SELECT title FROM rules ORDER BY page')]
+        self.assertGreater(len(titles),7)
+        self.assertIn('전문',titles[0])
+        self.assertIn('제1장',titles[1])
+        self.assertIn('부칙',titles[-1])
+        for law in ('형법','채널이용법','제재절차법','경제법','선거법','시민권법'):
+            self.assertTrue(any(law in title for title in titles),law)
         self.assertNotIn('시스템 연계 검토 사항', ''.join(row[0] for row in self.db.execute('SELECT content FROM legal_documents')))
 
     def test_baseline_and_no_double_halving(self):

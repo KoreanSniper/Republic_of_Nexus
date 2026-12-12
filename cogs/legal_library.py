@@ -64,7 +64,7 @@ def law_view(key, page, total):
 
 
 class LegalLibrary(commands.Cog):
-    """기존 헌법 메시지를 부모로 사용하고 저장한 게시물 ID를 재사용한다."""
+    """요약 규칙을 연결하고 예전 법률 스레드를 통합 페이지 방식으로 안내한다."""
 
     def __init__(self, bot):
         """동시 READY 이벤트의 중복 생성을 잠금으로 방지한다."""
@@ -98,45 +98,31 @@ class LegalLibrary(commands.Cog):
         return message
 
     async def publish(self, channel, constitution_message):
-        """헌법 바로 아래 요약 규칙을 게시하고 일반 법률 여섯 개를 스레드로 연결한다."""
+        """요약 규칙을 유지하고 과거 스레드 안내를 통합 페이지 조회로 전환한다."""
         async with self.lock:
             await self.publish_document(channel, 'user_rules')
             if not isinstance(channel, discord.TextChannel):
-                LOGGER.warning('법률 스레드는 텍스트 규칙 채널이 필요합니다.')
                 return
-            for row in db.execute("SELECT * FROM legal_documents WHERE key NOT IN ('constitution','supplement','user_rules') ORDER BY rowid").fetchall():
+            for saved in db.execute('SELECT * FROM legal_publications WHERE thread_id IS NOT NULL').fetchall():
                 try:
-                    saved = db.execute('SELECT * FROM legal_publications WHERE key=?', (row['key'],)).fetchone()
-                    thread = None
-                    if saved and saved['thread_id']:
-                        try:
-                            thread = self.bot.get_channel(saved['thread_id']) or await self.bot.fetch_channel(saved['thread_id'])
-                        except discord.NotFound:
-                            pass
-                    if thread is None:
-                        # 메시지당 스레드는 하나이므로 각 법률의 안내 메시지를 별도 부모로 사용한다.
-                        index_title = '📚 ' + row['title']
-                        parent = None
-                        async for candidate in channel.history(limit=100):
-                            if candidate.author.id == self.bot.user.id and candidate.embeds and candidate.embeds[0].title == index_title:
-                                parent = candidate
-                                break
-                        if parent is None:
-                            parent = await channel.send(embed=create_embed(index_title, '아래 스레드에서 법률 전문을 확인하세요.'))
-                        thread = parent.thread
-                        if thread is None:
-                            try:
-                                thread = await self.bot.fetch_channel(parent.id)
-                            except discord.NotFound:
-                                thread = await parent.create_thread(name=row['title'], auto_archive_duration=10080)
-                        with db:
-                            db.execute('''INSERT INTO legal_publications(key,thread_id) VALUES (?,?)
-                                ON CONFLICT(key) DO UPDATE SET thread_id=excluded.thread_id''', (row['key'], thread.id))
-                    if thread.archived:
-                        await thread.edit(archived=False)
-                    await self.publish_document(thread, row['key'])
+                    marker=f'legal_thread_retired:{saved["thread_id"]}'
+                    if db.execute('SELECT 1 FROM settings WHERE key=?',(marker,)).fetchone():
+                        continue
+                    thread=self.bot.get_channel(saved['thread_id']) or await self.bot.fetch_channel(saved['thread_id'])
+                    if not isinstance(thread,discord.Thread) or thread.parent_id!=channel.id:
+                        continue
+                    view=discord.ui.View(timeout=None)
+                    view.add_item(discord.ui.Button(label='헌법·법률 전체 보기',url=constitution_message.jump_url))
+                    await channel.get_partial_message(thread.id).edit(embed=create_embed('📚 법률 조회 안내',
+                        '세부 법률은 헌법 메시지의 **이전·다음** 버튼으로 이어서 읽을 수 있습니다.'),view=view)
+                    if not thread.archived or not thread.locked:
+                        await thread.edit(archived=True,locked=True,reason='법률을 헌법 페이지 탐색으로 통합')
+                    with db:
+                        db.execute('INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)',(marker,'1'))
+                except discord.NotFound:
+                    continue
                 except discord.HTTPException:
-                    LOGGER.exception('법률 스레드 연결 실패: %s', row['key'])
+                    LOGGER.exception('기존 법률 스레드 안내 전환 대기: %s',saved['key'])
 
 
 async def setup(bot):

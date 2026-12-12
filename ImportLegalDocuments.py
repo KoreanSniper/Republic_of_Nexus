@@ -31,7 +31,7 @@ def main():
                 db.backup(target)
             changed = migrate_legal_documents(db)
             migrate_legal_policy(db)
-            print('헌법 DB 반영 완료' if changed else '같은 법률 버전이 이미 설치되어 있습니다.')
+            print('헌법 DB 반영 완료' if changed else '기존 문안 버전을 유지하고 헌법·법률 표시 페이지를 동기화했습니다.')
             print('기존 DB 백업: ' + str(backup))
         finally:
             db.close()
