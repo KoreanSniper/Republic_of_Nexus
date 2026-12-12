@@ -532,5 +532,4 @@ class LegalAdjudication(commands.Cog):
 async def setup(bot):
     """공식 명령을 추가하지 않고 법률 판단과 영구 절차 버튼을 등록한다."""
     bot.add_dynamic_items(CaseButton)
-    bot.add_dynamic_items(MyCasesButton)
     await bot.add_cog(LegalAdjudication(bot))
