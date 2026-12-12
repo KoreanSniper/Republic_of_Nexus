@@ -162,8 +162,12 @@ class Citizens(commands.Cog):
             async with civic.lock:
                 member = await member.guild.fetch_member(member.id)
                 registered = db.execute("SELECT 1 FROM citizens WHERE user_id=?", (member.id,)).fetchone()
-                if not registered and self.bot.citizen_role_id not in {role.id for role in member.roles}:
-                    return
+                if not registered:
+                    if self.bot.citizen_role_id not in {role.id for role in member.roles}:
+                        return
+                    if db.execute('SELECT 1 FROM residence_registrations WHERE user_id=?',(member.id,)).fetchone() is None:
+                        # 수동으로 받은 시민 역할만으로 거주지를 추정하거나 계좌를 만들지 않는다.
+                        return
                 if execution_pending(db.cursor(), member.id) or has_active_prison_sentence(db, member.id, int(time.time())) or db.execute("SELECT 1 FROM travel WHERE user_id=?", (member.id,)).fetchone():
                     return
                 await civic.grant(member)

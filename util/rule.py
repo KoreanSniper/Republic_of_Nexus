@@ -1,8 +1,11 @@
 import sqlite3
+import logging
 
 from util.db_utils import *
 from util.embed import *
 from util.db_setup import *
+
+LOGGER = logging.getLogger(__name__)
 
 def rules_pages(cursor):
     """DB 규칙을 보존하고 긴 본문만 디스코드 제한 이내의 표시 페이지로 나눈다."""
@@ -60,10 +63,17 @@ class RulesView(discord.ui.View):
         self.page = page
 
     async def change_page(self, interaction: discord.Interaction, direction: int):
-        """메시지에 표시된 페이지를 기준으로 기존 규칙 임베드를 갱신한다."""
+        """클릭을 먼저 확인한 뒤 표시 페이지를 기준으로 규칙 임베드를 갱신한다."""
+        try:
+            await interaction.response.defer()
+        except discord.NotFound as error:
+            if error.code==10062:
+                LOGGER.debug('이미 만료된 규칙 페이지 클릭을 무시합니다.')
+                return
+            raise
         pages=list(range(1,len(rules_pages(self.cursor))+1))
         if not pages:
-            await interaction.response.send_message("등록된 규칙이 없습니다.", ephemeral=True)
+            await interaction.followup.send("등록된 규칙이 없습니다.", ephemeral=True)
             return
 
         # 메시지에 표시된 페이지를 읽어 재시작 후에도 이어서 넘깁니다.
@@ -85,11 +95,18 @@ class RulesView(discord.ui.View):
 
         result = create_rules_embed(self.cursor, self.page)
         if result is None:
-            await interaction.response.send_message("해당 규칙을 찾을 수 없습니다.", ephemeral=True)
+            await interaction.followup.send("해당 규칙을 찾을 수 없습니다.", ephemeral=True)
             return
         embed, leader = result
         try:
-            await interaction.response.edit_message(embed=embed, attachments=[leader], view=self)
+            kwargs={'embed':embed,'view':self}
+            if not interaction.message or not any(item.filename=='leader.png' for item in getattr(interaction.message,'attachments',())):
+                kwargs['attachments']=[leader]
+            await interaction.edit_original_response(**kwargs)
+        except discord.NotFound as error:
+            if error.code not in (10008,10015,10062):
+                raise
+            LOGGER.debug('삭제된 메시지 또는 만료된 규칙 페이지 요청입니다: %s',error.code)
         finally:
             leader.close()
 
