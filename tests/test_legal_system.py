@@ -120,6 +120,7 @@ class LegalTests(unittest.TestCase):
             embed,total=sys.modules['cogs.legal_library'].document_embed('user_rules')
             self.assertLess(len(embed),6000)
             self.assertEqual(total,1)
+            self.assertEqual(len(sys.modules['cogs.legal_library'].law_view('user_rules',0,total).children),0)
             # 공식 슬래시 정의를 로드하되 main이나 실제 DB 초기화는 수행하지 않는다.
             sys.modules.pop('cogs.official_commands',None)
             self.assertTrue(callable(importlib.import_module('cogs.official_commands').setup))

@@ -50,9 +50,6 @@ class LawPage(discord.ui.DynamicItem[discord.ui.Button], template=r'nexus:law:(?
 def law_view(key, page, total):
     """최대 네 개의 탐색 버튼으로 법률 전체를 열람하게 한다."""
     view = discord.ui.View(timeout=None)
-    if key=='user_rules':
-        from cogs.legal_adjudication import MyCasesButton
-        view.add_item(MyCasesButton())
     if total==1:
         return view
     for target, label in [(0, '처음'), ((page - 1) % total, '이전'), ((page + 1) % total, '다음'), (total - 1, '마지막')]:
