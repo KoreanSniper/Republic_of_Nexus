@@ -161,6 +161,8 @@ class NexusBot(commands.Bot):
             await self.load_extension("cogs.executions")
         if "cogs.legal_adjudication" not in self.extensions:
             await self.load_extension("cogs.legal_adjudication")
+        if "cogs.command_channels" not in self.extensions:
+            await self.load_extension("cogs.command_channels")
         if "cogs.civic_services" not in self.extensions:
             await self.load_extension("cogs.civic_services")
         if "cogs.transport" not in self.extensions:

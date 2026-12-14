@@ -22,6 +22,22 @@ class OrbitTree(app_commands.CommandTree):
 
     async def interaction_check(self,interaction):
         """명령 채널 제한 없이 지정 서버만 허용한다."""
+        if interaction.guild_id==self.client.target_guild.id:
+            from util.command_channels import interaction_event,observe_shared
+            event=interaction_event(interaction)
+            if event:
+                async def record():
+                    """Nexus의 공유 관측 대기열만 기록하고 음성 명령 응답을 지연시키지 않는다."""
+                    try:
+                        await asyncio.to_thread(observe_shared,event)
+                    except Exception:
+                        LOGGER.exception('ORBIT 명령어 채널 관측 저장 실패')
+                task=asyncio.create_task(record())
+                pending=getattr(self.client,'command_observation_tasks',None)
+                if pending is None:
+                    self.client.command_observation_tasks=pending=set()
+                pending.add(task)
+                task.add_done_callback(pending.discard)
         from util.system_runtime import allow_interaction
         return await allow_interaction(self.client,interaction)
 

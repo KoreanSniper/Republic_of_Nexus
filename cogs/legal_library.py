@@ -98,6 +98,9 @@ class LegalLibrary(commands.Cog):
         """요약 규칙을 유지하고 과거 스레드 안내를 통합 페이지 조회로 전환한다."""
         async with self.lock:
             await self.publish_document(channel, 'user_rules')
+            command_channels=self.bot.get_cog('CommandChannels')
+            if command_channels:
+                await command_channels.publish_notice(channel)
             if not isinstance(channel, discord.TextChannel):
                 return
             for saved in db.execute('SELECT * FROM legal_publications WHERE thread_id IS NOT NULL').fetchall():

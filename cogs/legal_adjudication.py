@@ -497,7 +497,17 @@ class LegalAdjudication(commands.Cog):
         facts=json.loads(row['facts'])
         embed.add_field(name='계산 근거',value=f"재범 {decision.get('repeats',0)}건 · 직접 피해자 {facts.get('victims',0)}명 · 확인 피해 {facts.get('loss',0):,} Nex\n"
             f"자진 신고 {'인정' if facts.get('self_report') else '없음'} · 전부 복구 {'인정' if facts.get('restored') else '없음'} · 미수 {'인정' if facts.get('attempt') else '아님'}\n상세 증거는 기존 비공개 민원 경로로 열람 요청할 수 있습니다.",inline=False)
-        await target.send(embed=embed,view=case_view(row['id']),allowed_mentions=discord.AllowedMentions.none())
+        view=case_view(row['id'])
+        action=db.execute('SELECT * FROM moderation_actions WHERE id=?',(row['action_id'],)).fetchone()
+        if action and action['source']=='command_channel':
+            embed.add_field(name='벌금 납부',value=f"부과 {action['fine_amount']:,} Nex · 납부 {action['fine_paid']:,} Nex · 미납 {action['fine_due']:,} Nex",inline=False)
+            fines=self.bot.get_cog('Fines')
+            if fines and action['fine_due']:
+                payment=fines.payment_view(row['target_id'])
+                for item in list(payment.children):
+                    payment.remove_item(item)
+                    view.add_item(item)
+        await target.send(embed=embed,view=view,allowed_mentions=discord.AllowedMentions.none())
         with db:
             db.execute('INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)',(key,str(int(time.time()))))
 

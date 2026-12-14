@@ -490,3 +490,5 @@ from util.legal_documents import migrate_legal_documents
 migrate_legal_documents(db)
 from util.legal_policy import migrate_legal_policy
 migrate_legal_policy(db)
+from util.command_channels import migrate_command_channels
+migrate_command_channels(db)

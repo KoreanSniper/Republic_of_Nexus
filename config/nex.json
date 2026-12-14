@@ -52,7 +52,8 @@
     "banned_words": {
       "default": 0,
       "by_rule": {}
-    }
+    },
+    "command_channel": 50
   },
   "elections": {
     "registration_fee": 1000,
