@@ -9,6 +9,7 @@ from discord.ext import commands
 from util.db_setup import db
 from util.embed import create_embed
 from util.legal_documents import split_text
+from util.persistent_messages import find_existing_message
 
 LOGGER = logging.getLogger(__name__)
 
@@ -78,13 +79,12 @@ class LegalLibrary(commands.Cog):
             except discord.NotFound:
                 pass
         if message is None:
-            # 전송 성공 직후 재시작되어 ID 저장이 누락된 경우도 복구한다.
-            async for candidate in channel.history(limit=100):
-                if candidate.author.id == self.bot.user.id and candidate.embeds and candidate.embeds[0].title == embed.title:
-                    message = candidate
-                    break
+            message = await find_existing_message(channel, self.bot.user.id,
+                custom_prefixes=(f'nexus:law:{key}:',), titles=(embed.title,))
         view = law_view(key, 0, total)
         if message:
+            if message.author.id != self.bot.user.id:
+                raise ValueError('저장된 법률 메시지가 현재 봇의 메시지가 아닙니다.')
             await message.edit(embed=embed, view=view, allowed_mentions=discord.AllowedMentions.none())
         else:
             message = await channel.send(embed=embed, view=view, allowed_mentions=discord.AllowedMentions.none())

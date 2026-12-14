@@ -82,10 +82,10 @@ def ticket_staff(member, role_ids):
                               any(role.id in role_ids and not role.is_default() for role in member.roles))
 
 
-def ticket_overwrites(guild, opener, roles):
+def ticket_overwrites(guild, opener, roles, bot_member=None):
     """카테고리 공개 권한을 상속하지 않고 접수자·관리자·국왕·봇만 보이게 한다."""
     result = {guild.default_role: discord.PermissionOverwrite(view_channel=False)}
-    for member in (opener, guild.owner, guild.me):
+    for member in (opener, guild.owner, bot_member or guild.me):
         if member is not None:
             result[member] = discord.PermissionOverwrite(view_channel=True, send_messages=True,
                 read_message_history=True, attach_files=True, embed_links=True)
@@ -95,6 +95,20 @@ def ticket_overwrites(guild, opener, roles):
         result[role] = discord.PermissionOverwrite(view_channel=True, send_messages=True,
             read_message_history=True, attach_files=True, embed_links=True)
     return result
+
+
+def require_ticket_creation_permissions(category, member):
+    """채널 생성과 명시적 허용에 실제로 부족한 권한만 안내한다."""
+    guild_permissions=member.guild_permissions
+    category_permissions=category.permissions_for(member)
+    if guild_permissions.administrator:
+        return
+    names={'manage_channels':'채널 관리','view_channel':'채널 보기','send_messages':'메시지 보내기',
+           'read_message_history':'메시지 기록 보기','attach_files':'파일 첨부','embed_links':'링크 첨부(Embed)'}
+    missing=[label for key,label in names.items() if getattr(guild_permissions,key,None) is False
+             and getattr(category_permissions,key,None) is False]
+    if missing:
+        raise ValueError('민원 채널을 만들 수 없습니다. 봇 역할 또는 민원 카테고리에서 다음 권한을 허용하세요: '+', '.join(missing))
 
 
 def intake_embed():

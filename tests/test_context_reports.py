@@ -7,7 +7,8 @@ import unittest
 from unittest.mock import AsyncMock,MagicMock
 
 import discord
-from cogs.tickets import Tickets,ReportModal
+from cogs.tickets import Tickets,ReportModal,TicketOperationError,explain
+from util.tickets import require_ticket_creation_permissions
 from util.tickets import migrate_tickets,ticket_config
 
 
@@ -58,6 +59,74 @@ class ContextReportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(json.loads(row['report_json'])['content'],'접수 당시 내용')
         text=str(self.fixture.channel.send.call_args.kwargs['embed'].to_dict())
         self.assertIn('원본 메시지 보기',text);self.assertIn('확인 요청',text)
+
+    async def test_creation_error_retains_stage_and_reuses_pending_ticket(self):
+        """생성 실패의 실제 코드·단계를 저장하고 재클릭에도 같은 접수를 복구한다."""
+        self.cog.config['channel']=55
+        self.cog.config['types']=[dict(kind='민원',name='문의',value='civil-1')]
+        error=discord.Forbidden(SimpleNamespace(status=403,reason='Forbidden'),{'code':50013,'message':'Missing Permissions'})
+        self.fixture.guild.create_text_channel.side_effect=error
+        with self.assertRaises(TicketOperationError):
+            await self.cog.create_ticket(self.interaction,'civil-1')
+        row=self.db.execute('SELECT * FROM service_tickets').fetchone()
+        self.assertIn('민원 채널 생성',row['error'])
+        self.assertIn('50013',row['error'])
+        self.fixture.guild.create_text_channel.side_effect=None
+        self.interaction.id+=1
+        await self.cog.create_ticket(self.interaction,'civil-1')
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM service_tickets').fetchone()[0],1)
+        self.assertEqual(self.db.execute('SELECT status FROM service_tickets').fetchone()[0],'open')
+
+    async def test_internal_error_is_not_reported_as_permissions(self):
+        """단순 내부 오류를 Discord 권한 오류로 오인시키지 않는다."""
+        self.interaction.response.is_done=lambda:True
+        await explain(self.interaction,TypeError('가상 내부 오류'))
+        text=self.interaction.followup.send.call_args.args[0]
+        self.assertIn('TypeError',text)
+        self.assertNotIn('권한을 확인',text)
+
+    def test_missing_bot_permission_is_named(self):
+        """실제 권한 객체의 누락 항목을 채널 생성 전에 안내한다."""
+        permissions=discord.Permissions.none()
+        permissions.view_channel=True
+        member=SimpleNamespace(guild_permissions=permissions)
+        category=SimpleNamespace(permissions_for=lambda _:permissions)
+        with self.assertRaisesRegex(ValueError,'채널 관리'):
+            require_ticket_creation_permissions(category,member)
+
+    async def test_unknown_channel_type_does_not_block_ticket_creation(self):
+        """종류 20 때문에 전체 변환이 실패해도 새 민원 텍스트 채널을 생성한다."""
+        self.fixture.guild.fetch_channels.side_effect=discord.InvalidData('Unknown channel type 20')
+        raw=AsyncMock(return_value=[{'id':'777','type':20,'parent_id':'77'}])
+        self.fixture.guild._state=SimpleNamespace(http=SimpleNamespace(get_all_guild_channels=raw))
+        target=dict(source='user',target_id=456,target_name='대상')
+        await self.cog.submit_report(self.interaction,'unknown-type',target,'신고','설명','')
+        raw.assert_awaited_once_with(99)
+        self.fixture.guild.create_text_channel.assert_awaited_once()
+        self.assertEqual(self.db.execute('SELECT status FROM service_tickets').fetchone()[0],'open')
+
+    async def test_unknown_type_fallback_reuses_existing_ticket(self):
+        """원본 목록에서 기존 접수 표식을 찾아 재시작 후 중복 생성을 막는다."""
+        self.fixture.guild.fetch_channels.side_effect=discord.InvalidData('Unknown channel type 20')
+        marker='nexus-ticket:99:1'
+        self.fixture.channel.topic=marker
+        self.fixture.guild._state=SimpleNamespace(http=SimpleNamespace(get_all_guild_channels=AsyncMock(return_value=[
+            {'id':'777','type':20,'parent_id':'77'}, {'id':'88','type':0,'parent_id':'77','topic':marker}])))
+        self.fixture.guild.fetch_channel=AsyncMock(return_value=self.fixture.channel)
+        target=dict(source='user',target_id=456,target_name='대상')
+        await self.cog.submit_report(self.interaction,'recover-unknown-type',target,'신고','설명','')
+        self.fixture.guild.create_text_channel.assert_not_awaited()
+        self.fixture.guild.fetch_channel.assert_awaited_once_with(88)
+        self.fixture.channel.edit.assert_awaited_once()
+
+    async def test_fallback_fetch_failure_does_not_create_duplicate(self):
+        """원본 목록을 확인하지 못하면 캐시만 믿고 새 채널을 생성하지 않는다."""
+        self.fixture.guild.fetch_channels.side_effect=discord.InvalidData('Unknown channel type 20')
+        self.fixture.guild._state=SimpleNamespace(http=SimpleNamespace(get_all_guild_channels=AsyncMock(side_effect=RuntimeError('가상 읽기 실패'))))
+        target=dict(source='user',target_id=456,target_name='대상')
+        with self.assertRaises(TicketOperationError):
+            await self.cog.submit_report(self.interaction,'unknown-fetch-fail',target,'신고','설명','')
+        self.fixture.guild.create_text_channel.assert_not_awaited()
 
     async def test_duplicate_submission_does_not_repeat_channel_or_staff_notification(self):
         """동일 입력창 재전송은 같은 접수번호·채널·관리자 알림을 재사용한다."""

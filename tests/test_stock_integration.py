@@ -85,6 +85,53 @@ class StockIntegrationTests(unittest.IsolatedAsyncioTestCase):
         channel.send.assert_not_awaited()
         channel.get_partial_message.assert_called_once_with(123)
 
+    async def test_recovers_panel_when_saved_link_is_missing(self):
+        """연결 행이 사라져도 예전 시세 메시지를 수정하고 ID를 다시 저장한다."""
+        self.bot.user=NS(id=7)
+        channel=MagicMock(spec=discord.TextChannel)
+        channel.id,channel.guild=88,self.guild
+        embed=discord.Embed(title='이전 시세')
+        embed.set_footer(text='Nexus | 독립 주식시장')
+        message=NS(id=456,author=NS(id=7),embeds=[embed],components=[],edit=AsyncMock())
+        channel.history.return_value.__aiter__.return_value=[message]
+        channel.send=AsyncMock()
+        self.guild.get_channel=lambda ident:channel
+        await self.cog.publish(self.market.snapshot(self.base.now))
+        message.edit.assert_awaited_once()
+        channel.send.assert_not_awaited()
+        channel.history.assert_called_once_with(limit=None)
+        with self.market.transaction() as db:
+            self.assertEqual(db.execute('SELECT message_id FROM market_panel WHERE channel_id=88').fetchone()[0],456)
+
+    async def test_deleted_saved_id_recovers_other_existing_panel(self):
+        """저장 ID가 삭제된 경우에도 먼저 남아 있는 패널을 찾는다."""
+        self.bot.user=NS(id=7)
+        channel=MagicMock(spec=discord.TextChannel)
+        channel.id,channel.guild=88,self.guild
+        channel.get_partial_message.return_value.edit=AsyncMock(side_effect=discord.NotFound(NS(status=404,reason='없음'),{'code':10008,'message':'없음'}))
+        embed=discord.Embed().set_footer(text='Nexus | 독립 주식시장')
+        message=NS(id=457,author=NS(id=7),embeds=[embed],components=[],edit=AsyncMock())
+        channel.history.return_value.__aiter__.return_value=[message]
+        channel.send=AsyncMock()
+        self.guild.get_channel=lambda ident:channel
+        with self.market.transaction() as db:
+            db.execute("INSERT INTO market_panel(channel_id,message_id,status) VALUES (88,123,'done')")
+        await self.cog.publish(self.market.snapshot(self.base.now))
+        message.edit.assert_awaited_once()
+        channel.send.assert_not_awaited()
+
+    async def test_history_error_does_not_create_replacement(self):
+        """기록 조회 실패를 기존 메시지 부재로 취급하여 새 패널을 만들지 않는다."""
+        self.bot.user=NS(id=7)
+        channel=MagicMock(spec=discord.TextChannel)
+        channel.id,channel.guild=88,self.guild
+        channel.history.side_effect=RuntimeError('가짜 조회 실패')
+        channel.send=AsyncMock()
+        self.guild.get_channel=lambda ident:channel
+        with self.assertRaisesRegex(RuntimeError,'조회 실패'):
+            await self.cog.publish(self.market.snapshot(self.base.now))
+        channel.send.assert_not_awaited()
+
 
 class StockIsolationTests(unittest.TestCase):
     """전용 실행기의 운영 초기화 및 명령 동기화 격리를 확인한다."""

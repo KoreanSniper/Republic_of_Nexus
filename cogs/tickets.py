@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import sqlite3
 import time
 
 import discord
@@ -11,9 +12,25 @@ from discord.ext import commands, tasks
 
 from util.civic_runtime import ensure_panel
 from util.tickets import (intake_embed, migrate_tickets, ticket_config, ticket_embed,
-                          ticket_overwrites, ticket_staff)
+                          ticket_overwrites, ticket_staff,require_ticket_creation_permissions)
 
 LOGGER = logging.getLogger(__name__)
+
+
+class TicketOperationError(RuntimeError):
+    """접수 실패 단계와 원래 예외를 기록하되 신고 내용을 공개하지 않는다."""
+
+    def __init__(self,stage,original):
+        """원래 오류를 변경하지 않고 진단에 필요한 단계만 보관한다."""
+        self.stage,self.original=stage,original
+        super().__init__(stage)
+
+
+def ticket_error_summary(error):
+    """DB와 운영 로그에 저장할 비식별 진단 요약을 만든다."""
+    original=getattr(error,'original',error)
+    stage=getattr(error,'stage','민원·신고 접수')
+    return f'{stage} · {type(original).__name__} · HTTP {getattr(original,"status","-")} · 코드 {getattr(original,"code","-")}'
 
 
 class ReportModal(discord.ui.Modal):
@@ -91,11 +108,34 @@ class DeleteTicketView(discord.ui.View):
 
 async def explain(interaction, error):
     """예상 가능한 사용자 오류와 Discord 권한 오류를 구분하여 전달한다."""
-    detail = str(error) if isinstance(error, ValueError) else "처리하지 못했습니다. 봇의 채널·역할 권한을 확인해주세요."
-    if interaction.response.is_done():
-        await interaction.followup.send(detail, ephemeral=True)
+    original=getattr(error,'original',error)
+    stage=getattr(error,'stage','민원·신고 접수')
+    if isinstance(original,ValueError):
+        detail=str(original)
+    elif isinstance(original,discord.Forbidden):
+        detail=f'{stage} 단계에서 Discord가 접근을 거부했습니다. (코드 {original.code})\n민원 카테고리의 봇 채널 관리·권한 설정 권한과 접근 제한을 확인해주세요.'
+    elif isinstance(original,discord.NotFound) and original.code in (10062,10015):
+        LOGGER.warning('민원 접수 응답 만료: %s',ticket_error_summary(error))
+        return
+    elif isinstance(original,discord.NotFound):
+        detail=f'{stage} 대상이 삭제되었거나 찾을 수 없습니다. (코드 {original.code})'
+    elif isinstance(original,discord.HTTPException):
+        detail=f'{stage} 단계에서 Discord 요청이 실패했습니다. (HTTP {original.status} · 코드 {original.code})'
+        if original.code==50035:detail+='\n카테고리의 채널 수 제한 또는 요청 항목을 확인해야 합니다.'
+    elif isinstance(original,sqlite3.Error):
+        detail='접수 기록을 저장하지 못했습니다. 관리자에게 DB 잠금·저장 공간과 운영 로그 확인을 요청해주세요.'
     else:
-        await interaction.response.send_message(detail, ephemeral=True)
+        detail=f'{stage} 중 내부 오류가 발생했습니다. 관리자에게 오류 종류 `{type(original).__name__}`와 접수 시각을 전달해주세요.'
+    if not isinstance(error,TicketOperationError) and not isinstance(original,ValueError):
+        LOGGER.error('민원·신고 처리 실패: %s',ticket_error_summary(error),exc_info=(type(error),error,error.__traceback__))
+    try:
+        if interaction.response.is_done():
+            await interaction.followup.send(detail, ephemeral=True)
+        else:
+            await interaction.response.send_message(detail, ephemeral=True)
+    except discord.NotFound as expired:
+        if expired.code not in (10062,10015):raise
+        LOGGER.warning('민원 오류 안내 응답도 만료됨: %s',expired.code)
 
 
 class Tickets(commands.Cog):
@@ -216,16 +256,64 @@ class Tickets(commands.Cog):
             raise ValueError("공식 민원·신고 접수 패널에서 종류를 선택해주세요.")
         await interaction.response.defer(ephemeral=True, thinking=True)
         async with self.lock:
+            pending=self.db.execute("SELECT * FROM service_tickets WHERE guild_id=? AND opener_id=? AND type_value=? AND status='creating' ORDER BY id LIMIT 1",(interaction.guild_id,interaction.user.id,item['value'])).fetchone()
             with self.db:
-                self.db.execute("""INSERT OR IGNORE INTO service_tickets
+                if pending is None:self.db.execute("""INSERT OR IGNORE INTO service_tickets
                     (guild_id,request_id,opener_id,kind,type_value,type_name,created_at)
                     VALUES (?,?,?,?,?,?,?)""", (interaction.guild_id, str(interaction.id), interaction.user.id,
                     item["kind"], item["value"], item["name"], int(time.time())))
-            row = self.db.execute("SELECT * FROM service_tickets WHERE request_id=?", (str(interaction.id),)).fetchone()
+            row = pending or self.db.execute("SELECT * FROM service_tickets WHERE request_id=?", (str(interaction.id),)).fetchone()
             if row["status"] in ("closing", "closed"):
                 raise ValueError("이미 종료된 접수입니다.")
             channel = await self.provision(interaction.guild, row)
         await interaction.followup.send(f"{row['kind']} #{row['id']:06d}가 접수되었습니다. {channel.mention}에서 내용을 남겨주세요.", ephemeral=True)
+
+    async def perform(self,row,stage,operation):
+        """실패한 Discord 처리 단계를 저장하고 재시작 후 같은 접수로 재시도하게 한다."""
+        try:
+            return await operation
+        except Exception as error:
+            wrapped=TicketOperationError(stage,error)
+            detail=ticket_error_summary(wrapped)
+            try:
+                previous=self.db.execute('SELECT error FROM service_tickets WHERE id=?',(row['id'],)).fetchone()
+                with self.db:
+                    self.db.execute('UPDATE service_tickets SET error=?,retry_at=? WHERE id=?',(detail,int(time.time())+60,row['id']))
+                if not previous or previous[0]!=detail:
+                    LOGGER.error('민원 접수 #%s 처리 실패: %s',row['id'],detail,exc_info=(type(error),error,error.__traceback__))
+            except sqlite3.Error:
+                LOGGER.exception('민원 오류 단계 저장 실패 · 접수 #%s',row['id'])
+            raise wrapped from error
+
+    async def find_existing_channel(self,guild,category,marker):
+        """미지원 채널 종류가 있어도 원본 목록에서 기존 텍스트 접수와 수량을 확인한다."""
+        try:
+            channels=await guild.fetch_channels()
+        except discord.InvalidData:
+            # discord.py의 일괄 변환은 미지원 종류 하나만 있어도 전체 목록을 버린다.
+            # 같은 읽기 API의 원본에서 필요한 항목만 고르고, 기존 접수는 단건 API로 복구한다.
+            payloads=await guild._state.http.get_all_guild_channels(guild.id)
+            if not isinstance(payloads,list) or any(not isinstance(item,dict) for item in payloads):
+                raise ValueError('서버 채널 목록 응답 형식을 확인할 수 없습니다. 새 채널을 생성하지 않았습니다.')
+            if not getattr(self,'unknown_channel_notice',False):
+                LOGGER.warning('미지원 채널 종류로 인한 목록 변환 실패 · 민원 텍스트 채널 원본 조회로 전환합니다.')
+                self.unknown_channel_notice=True
+            children=[item for item in payloads if str(item.get('parent_id'))==str(category.id)]
+            match=next((item for item in children if item.get('type')==0 and item.get('topic')==marker),None)
+            if match is None:
+                return None,len(children)
+            try:
+                channel=await guild.fetch_channel(int(match['id']))
+            except discord.NotFound as error:
+                if error.code==10003:
+                    return None,len(children)
+                raise
+            if not isinstance(channel,discord.TextChannel) or channel.guild.id!=guild.id or channel.category_id!=category.id or channel.topic!=marker:
+                raise ValueError('기존 접수 채널의 종류·카테고리·접수 표식이 변경되었습니다. 관리자 확인이 필요합니다.')
+            return channel,len(children)
+        found=next((item for item in channels if isinstance(item,discord.TextChannel)
+                    and item.topic==marker and item.category_id==category.id),None)
+        return found,sum(getattr(item,'category_id',None)==category.id for item in channels)
 
     async def provision(self, guild, row):
         """접수번호 주제 표식으로 생성 중 중단된 채널을 재사용하고 비공개 권한을 준다."""
@@ -233,20 +321,22 @@ class Tickets(commands.Cog):
         if not isinstance(category, discord.CategoryChannel):
             raise ValueError("TICKET_CATEGORY_ID에 지정 서버의 카테고리 ID를 설정하세요.")
         roles = self.staff_roles(guild)
-        opener = guild.get_member(row["opener_id"]) or await guild.fetch_member(row["opener_id"])
-        overwrites = ticket_overwrites(guild, opener, roles)
+        opener = guild.get_member(row["opener_id"]) or await self.perform(row,'접수자 조회',guild.fetch_member(row["opener_id"]))
+        bot_member=guild.me or await self.perform(row,'봇 서버 멤버 조회',guild.fetch_member(self.bot.user.id))
+        overwrites = ticket_overwrites(guild, opener, roles,bot_member)
         marker = f"nexus-ticket:{guild.id}:{row['id']}"
         channel = guild.get_channel(row["channel_id"]) if row["channel_id"] else None
         if channel is None:
             # 생성 성공 직후 저장 전에 종료된 경우도 REST 목록에서 복구한다.
-            candidates = await guild.fetch_channels()
-            channel = next((item for item in candidates if isinstance(item, discord.TextChannel)
-                            and item.topic == marker and item.category_id == category.id), None)
+            channel,category_count=await self.perform(row,'서버 채널 목록 조회',self.find_existing_channel(guild,category,marker))
             if channel is not None:
-                await channel.edit(overwrites=overwrites, reason="미완료 민원 채널의 비공개 권한 복구")
+                await self.perform(row,'비공개 권한 복구',channel.edit(overwrites=overwrites, reason="미완료 민원 채널의 비공개 권한 복구"))
         if channel is None:
-            channel = await guild.create_text_channel(f"{row['kind']}-{row['id']:06d}", category=category,
-                topic=marker, overwrites=overwrites, reason=f"{row['kind']} #{row['id']:06d} 접수")
+            require_ticket_creation_permissions(category,bot_member)
+            if category_count>=50:
+                raise ValueError('민원 카테고리의 채널이 50개로 가득 찼습니다. 종료된 접수 채널을 정리하거나 접수 카테고리를 변경해주세요.')
+            channel = await self.perform(row,'민원 채널 생성',guild.create_text_channel(f"{row['kind']}-{row['id']:06d}", category=category,
+                topic=marker, overwrites=overwrites, reason=f"{row['kind']} #{row['id']:06d} 접수"))
         if not isinstance(channel, discord.TextChannel) or channel.guild.id != guild.id:
             raise ValueError("저장된 접수 채널이 지정 서버의 텍스트 채널이 아닙니다.")
         with self.db:
@@ -260,9 +350,9 @@ class Tickets(commands.Cog):
             if existing is None:
                 # 임베드 속 멘션은 알림을 울리지 않아 본문에도 최소 담당자 멘션만 넣는다.
                 mentions = f"<@{guild.owner_id}> " + " ".join(role.mention for role in roles)
-                existing = await channel.send(content=mentions, embed=ticket_embed(row, guild.owner_id, roles),
+                existing = await self.perform(row,'접수 안내 전송',channel.send(content=mentions, embed=ticket_embed(row, guild.owner_id, roles),
                     view=self.delete_view, allowed_mentions=discord.AllowedMentions(everyone=False,
-                        users=[discord.Object(guild.owner_id)], roles=roles, replied_user=False))
+                        users=[discord.Object(guild.owner_id)], roles=roles, replied_user=False)))
             with self.db:
                 self.db.execute("UPDATE service_tickets SET message_id=? WHERE id=?", (existing.id, row["id"]))
         with self.db:
@@ -346,7 +436,7 @@ class Tickets(commands.Cog):
                     except Exception as error:
                         with self.db:
                             self.db.execute("UPDATE service_tickets SET error=?,retry_at=? WHERE id=?",
-                                            (type(error).__name__, int(time.time())+60, row["id"]))
+                                            (ticket_error_summary(error), int(time.time())+60, row["id"]))
         except Exception:
             LOGGER.exception("민원 접수 패널 복구 오류")
 

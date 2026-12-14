@@ -24,6 +24,7 @@ from util.db_utils import *
 from util.rule import *
 from util.local_news import configure_department_roles
 from util.audit_logs import AuditCommandTree
+from util.persistent_messages import find_existing_message
 from util.runtime_threads import prepare_executor, install_heartbeat_diagnostics
 
 import discord
@@ -252,6 +253,13 @@ class NexusBot(commands.Bot):
         await self.setup_rules()
 
     async def setup_rules(self):
+        """재연결 이벤트가 겹쳐도 한 번씩 기존 규칙 메시지를 연결한다."""
+        if not hasattr(self, '_rules_publish_lock'):
+            self._rules_publish_lock = asyncio.Lock()
+        async with self._rules_publish_lock:
+            await self._setup_rules_message()
+
+    async def _setup_rules_message(self):
         """
         지정된 규칙 채널에 규칙 임베드를 전송한다.
         기존 규칙 메시지가 존재하면 새로 전송하지 않고 수정한다.
@@ -277,28 +285,27 @@ class NexusBot(commands.Bot):
             "key": "rules_message_id"
         })
 
-        # 기존 메시지가 있는 경우
-        if setting:
-            try:
-                message = await channel.fetch_message(
-                    int(setting["value"])
-                )
-
-            except discord.NotFound:
-                pass
-            else:
-                try:
-                    await message.edit(embed=embed, attachments=[leader], view=self.rules_view)
-                finally:
-                    leader.close()
-
-                print("[Nexus] 규칙 메시지 갱신 완료")
-                await self.get_cog('LegalLibrary').publish(channel, message)
-                return
-
-        # 기존 메시지가 없는 경우
+        # ID 연결이 사라져도 기존 페이지 버튼이나 헌법 제목으로 복구한다.
+        message = None
         try:
-            message = await channel.send(embed=embed, file=leader, view=self.rules_view)
+            if setting:
+                try:
+                    message = await channel.fetch_message(int(setting["value"]))
+                except (discord.NotFound, ValueError, TypeError):
+                    pass
+            if message is None:
+                message = await find_existing_message(channel, self.user.id,
+                    custom_prefixes=('nexus:rules:',),
+                    titles=('📖 Nexus 헌법 · 전문', '📖  Nexus 제1공화국 헌법 · 전문',
+                            '📖 Nexus 제1공화국 헌법 · 전문'))
+            if message is not None:
+                if message.author.id != self.user.id:
+                    raise ValueError('저장된 규칙 메시지가 현재 봇의 메시지가 아닙니다.')
+                await message.edit(embed=embed, attachments=[leader], view=self.rules_view)
+                print("[Nexus] 규칙 메시지 갱신 완료")
+            else:
+                message = await channel.send(embed=embed, file=leader, view=self.rules_view)
+                print("[Nexus] 기존 규칙 메시지가 없어 최초 게시 완료")
         finally:
             leader.close()
 
@@ -317,7 +324,6 @@ class NexusBot(commands.Bot):
 
         commit(db)
 
-        print("[Nexus] 규칙 메시지 생성 완료")
         await self.get_cog('LegalLibrary').publish(channel, message)
 
 

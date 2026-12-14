@@ -13,6 +13,7 @@ from discord.ext import commands, tasks
 from util.embed import create_embed
 from util.stock_market import StockMarket, SYMBOLS, SCALE, load_config, money, day_key
 from util.chart_process import chart_image
+from util.persistent_messages import find_existing_message
 
 LOGGER = logging.getLogger(__name__)
 
@@ -419,7 +420,14 @@ class StockMarketCog(commands.Cog):
             LOGGER.warning('주식 시세 메시지 갱신 실패 · 가격·거래 엔진은 계속 동작합니다.')
 
     async def publish(self, snapshot):
-        """저장한 메시지를 수정하고 응답 유실은 고유 footer의 기존 메시지로 복구한다."""
+        """동시 갱신 요청을 직렬화하여 같은 패널을 중복 게시하지 않는다."""
+        if not hasattr(self, '_publish_lock'):
+            self._publish_lock = asyncio.Lock()
+        async with self._publish_lock:
+            await self._publish_message(snapshot)
+
+    async def _publish_message(self, snapshot):
+        """저장된 메시지를 수정하고 연결 유실 시 전체 기록에서 같은 패널을 복구한다."""
         guild = self.bot.get_guild(self.bot.target_guild.id)
         if guild is None:
             return
@@ -435,19 +443,19 @@ class StockMarketCog(commands.Cog):
         embed = market_embed(snapshot)
         embed.set_footer(text=marker)
         message_id = row['message_id'] if row else None
-        if row and not message_id and row['status']=='sending':
-            from datetime import datetime, timezone
-            async for message in channel.history(limit=None,after=datetime.fromtimestamp(row['attempt_at']-30,timezone.utc)):
-                if message.author.id==self.bot.user.id and any(e.footer.text==marker for e in message.embeds):
-                    message_id = message.id
-                    break
-            if not message_id and time.time()-row['attempt_at']<120:
-                return
         if message_id:
             try:
                 await channel.get_partial_message(message_id).edit(embed=embed,view=self.home_view,allowed_mentions=discord.AllowedMentions.none())
             except discord.NotFound:
                 message_id = None
+        if not message_id:
+            message = await find_existing_message(channel, self.bot.user.id, footers=(marker,))
+            if message is not None:
+                await message.edit(embed=embed,view=self.home_view,allowed_mentions=discord.AllowedMentions.none())
+                message_id = message.id
+            elif row and row['status']=='sending' and time.time()-row['attempt_at']<120:
+                # 전송 응답이 유실되었을 수 있으므로 즉시 새로 보내지 않는다.
+                return
         if not message_id:
             with self.market.transaction() as db:
                 db.execute("INSERT INTO market_panel(channel_id,status,attempt_at) VALUES (?,'sending',?) ON CONFLICT(channel_id) DO UPDATE SET status='sending',message_id=NULL,attempt_at=excluded.attempt_at", (channel.id,int(time.time())))
