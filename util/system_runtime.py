@@ -138,6 +138,8 @@ async def allow_interaction(bot,interaction,root=ROOT):
     """유지보수 중 일반 사용자의 명령·기존 버튼·모달을 막고 관리자는 허용한다."""
     from util.command_guide import is_staff,command_path
     if interaction.guild_id!=bot.target_guild.id:return False
+    from util.tutorial import allow_tutorial
+    if not await allow_tutorial(bot,interaction,root):return False
     try:value=read_state(root)
     except (ValueError,OSError):value=dict(maintenance=True,reason='운영 설정 확인 중입니다.')
     if not value['maintenance']:return True

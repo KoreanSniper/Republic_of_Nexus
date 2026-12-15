@@ -9,7 +9,7 @@ from util.public_config import load_public_config
 from util.tickets import ticket_staff
 
 ADMIN_PREFIXES=('제재 ','이벤트 ','메시지 ')
-ADMIN_NAMES={'청소','tts 등록','임베드만들기','버튼만들기','선택메뉴만들기',
+ADMIN_NAMES={'로그','청소','tts 등록','임베드만들기','버튼만들기','선택메뉴만들기',
     '처벌권한설정','처벌권한목록','처벌취소','금지어 추가','금지어 삭제','금지어 예외추가','금지어 예외삭제',
     '채팅관리 활성화','채팅검토 확인','채팅검토 정정'}
 PUBLIC_MENUS={'메시지 신고','사용자 신고','프로필 보기'}

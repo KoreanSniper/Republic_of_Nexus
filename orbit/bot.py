@@ -39,15 +39,31 @@ class OrbitTree(app_commands.CommandTree):
                 pending.add(task)
                 task.add_done_callback(pending.discard)
         from util.system_runtime import allow_interaction
-        return await allow_interaction(self.client,interaction)
+        allowed=await allow_interaction(self.client,interaction)
+        if allowed:
+            try:
+                from util.log_store import shared_command
+                await shared_command(self.client,interaction,'started')
+            except Exception:LOGGER.exception('ORBIT 명령 시작 로그 저장 실패')
+        return allowed
 
     async def on_error(self, interaction, error):
         """명령어 콜백 예외의 실제 원인을 공통 안내기로 전달한다."""
+        try:
+            from util.log_store import shared_command
+            await shared_command(self.client,interaction,'failed',type(getattr(error,'original',error)).__name__)
+        except Exception:LOGGER.exception('ORBIT 명령 실패 로그 저장 실패')
         await self.client.explain(interaction,getattr(error,"original",error))
 
 
 class OrbitBot(commands.Bot):
     """Nexus 프로세스와 명령 트리를 공유하지 않는 음성 전용 봇이다."""
+
+    async def on_app_command_completion(self,interaction,command):
+        """성공·실패 처리 결과만 공유 로그에 기록하고 버튼 조작은 기록하지 않는다."""
+        from util.log_store import shared_command
+        try:await shared_command(self,interaction,interaction.extras.get('audit_result','completed'),interaction.extras.get('audit_error_type'))
+        except Exception:LOGGER.exception('ORBIT 명령 결과 로그 저장 실패')
 
     def __init__(self, config, store, media, radio):
         """네트워크 로그인 없이 설정과 독립 서비스를 준비한다."""
@@ -62,6 +78,8 @@ class OrbitBot(commands.Bot):
         self.target_guild = discord.Object(id=config["guild_id"])
         from util.system_runtime import install_interaction_guard
         install_interaction_guard(self)
+        from util.dev_logging import install_dev_logging
+        install_dev_logging('orbit')
         self.engine = Engine(self,store,media,radio)
         self.room_locks = {}
         self.initialized = False
@@ -118,6 +136,8 @@ class OrbitBot(commands.Bot):
 
     async def explain(self, interaction, error):
         """비밀 데이터나 외부 서비스 원문을 노출하지 않고 이해 가능한 오류를 보낸다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         if isinstance(error,ValueError):
             message = str(error)
         elif isinstance(error,discord.Forbidden):

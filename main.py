@@ -210,6 +210,8 @@ class NexusBot(commands.Bot):
             await self.load_extension("cogs.random_boxes")
         if "cogs.system" not in self.extensions:
             await self.load_extension("cogs.system")
+        if "cogs.tutorial" not in self.extensions:
+            await self.load_extension("cogs.tutorial")
         if "cogs.official_commands" in self.extensions:
             await self.unload_extension("cogs.official_commands")
         self.tree.clear_commands(guild=None)

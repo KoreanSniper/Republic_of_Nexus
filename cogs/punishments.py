@@ -169,6 +169,8 @@ class Punishments(commands.Cog):
 
     async def cog_app_command_error(self, interaction, error):
         """명령 오류를 기록하고 토큰이나 내부 응답 본문 없이 비공개로 안내한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         original = getattr(error, "original", error)
         if isinstance(original, (ValueError, app_commands.CheckFailure)):
             message = str(original)

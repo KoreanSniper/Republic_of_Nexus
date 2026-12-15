@@ -11,11 +11,11 @@ from util.db_utils import create_table, add_column
 
 LOGGER = logging.getLogger(__name__)
 SECRET_ASSIGNMENT = re.compile(
-    r"\b(?P<key>[A-Z0-9_]+)\s*[:=]\s*", re.IGNORECASE | re.ASCII
+    r"\b(?P<key>[A-Z0-9_-]+)[\"']?\s*[:=]\s*", re.IGNORECASE | re.ASCII
 )
 DISCORD_TOKEN = re.compile(r"(?<![A-Za-z0-9_-])(?:mfa\.[A-Za-z0-9_-]{20,}|[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{20,})(?![A-Za-z0-9_-])")
 AUTHORIZATION = re.compile(r"(?i)\b(?:Bearer|Bot)\s+[A-Za-z0-9_.-]{16,}")
-SENSITIVE_KEYS = ("TOKEN", "SECRET", "PASSWORD", "PASSWD", "API_KEY", "PRIVATE_KEY", "CREDENTIAL")
+SENSITIVE_KEYS = ("TOKEN", "SECRET", "PASSWORD", "PASSWD", "API_KEY", "PRIVATE_KEY", "CREDENTIAL", "AUTHORIZATION", "COOKIE")
 
 
 def redact_content(content, bot_token=None):
@@ -25,9 +25,10 @@ def redact_content(content, bot_token=None):
         text = text.replace(bot_token, "[토큰 비공개]")
     text = DISCORD_TOKEN.sub("[토큰 비공개]", text)
     text = AUTHORIZATION.sub("[인증 정보 비공개]", text)
+    text = re.sub(r'(비밀번호|비밀키|인증정보|인증키)\s*[:=]\s*[^\r\n]+',r'\1: [비공개]',text)
     parts, end = [], 0
     for match in SECRET_ASSIGNMENT.finditer(text):
-        if match.start() < end or not any(key in match["key"].upper() for key in SENSITIVE_KEYS):
+        if match.start() < end or not any(key in match["key"].upper().replace('-','_') for key in SENSITIVE_KEYS):
             continue
         parts.append(text[end:match.end()])
         parts.append("[비공개]")
@@ -70,10 +71,21 @@ def migrate_audit_logs(db):
 
 def enqueue_audit(cursor, key, kind, payload):
     """같은 이벤트 키를 중복 저장하지 않고 채널 전송용 로그를 예약한다."""
-    return cursor.execute(
+    from util.log_store import clean,from_audit
+    payload=clean(payload)
+    if kind=='command' and payload.get('command')=='선거 투표':
+        payload['arguments']='비밀투표 인자는 기록하지 않습니다.'
+    if kind=='message':
+        from util.log_store import settings
+        limit=settings()['message_content_max_chars']
+        for field in ('content','before_content','after_content'):
+            if isinstance(payload.get(field),str):payload[field]=payload[field][:limit]
+    changed=cursor.execute(
         "INSERT OR IGNORE INTO audit_log_outbox(event_key,kind,payload,created_at) VALUES (?,?,?,?)",
         (key, kind, json.dumps(payload, ensure_ascii=False), int(time.time())),
     ).rowcount
+    from_audit(cursor,key,kind,payload)
+    return changed
 
 
 def command_name(interaction):
@@ -108,6 +120,15 @@ def command_arguments(interaction, bot_token=None):
             value = f'<{prefix}{value}>'
         parts.append(f'{name}: {redact_content(value, bot_token)[:300]}')
     return '\n'.join(parts)[:900] or '없음'
+
+
+def mark_command_failure(interaction,error):
+    """기존 오류 안내기가 처리한 명령 실패도 완료 이벤트에서 성공으로 오인하지 않게 한다."""
+    kind=getattr(getattr(interaction,'type',None),'value',getattr(interaction,'type',None))
+    extras=getattr(interaction,'extras',None)
+    if kind==2 and isinstance(extras,dict):
+        extras['audit_result']='failed'
+        extras['audit_error_type']=type(getattr(error,'original',error)).__name__
 
 
 class AuditCommandTree(app_commands.CommandTree):

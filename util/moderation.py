@@ -296,12 +296,17 @@ def make_plan(rules):
 
 
 def log_result(cursor, event, result, detail, action_id=None, actor_id=None):
-    """집행 결과를 저장하고 주요 제재 이벤트는 처벌 채널 전송 대기열에도 넣는다."""
+    """집행 결과를 DB에 보존하고 공개 제재 뉴스만 별도로 예약한다."""
+    from util.audit_logs import redact_content
+    detail=redact_content(detail)
     stamp = int(time.time())
     log_id = insert_data(cursor, "moderation_logs", {
         "action_id": action_id, "event": event, "result": result,
         "detail": detail[:1500], "actor_id": actor_id, "created_at": stamp,
     })
+    from util.log_store import from_moderation
+    from_moderation(cursor,{'id':log_id,'action_id':action_id,'event':event,'result':result,
+        'detail':detail[:1500],'actor_id':actor_id,'created_at':stamp})
     notification_events = {
         "집행 완료", "집행 예외", "재시작 복구", "오탐 정정", "관리자 검토 확인",
         "오탐 타임아웃 해제",
@@ -314,13 +319,6 @@ def log_result(cursor, event, result, detail, action_id=None, actor_id=None):
     if action_id is not None and event in notification_events:
         action = select_one(cursor, "moderation_actions", {"id": action_id})
         if action:
-            payload = {
-                "action": action, "event": event, "result": result, "detail": detail[:1500],
-                "actor_id": actor_id, "occurred_at": stamp,
-            }
-            insert_data(cursor, "moderation_notifications", {
-                "log_id": log_id, "payload": json.dumps(payload, ensure_ascii=False), "created_at": stamp,
-            })
             queue_punishment_news(cursor, action, event, result, stamp)
     return log_id
 
@@ -402,10 +400,15 @@ def save_punishment(cursor, action, bot_id):
 
 def audit_change(cursor, actor_id, action, details, target_id=None):
     """금지어 정책 변경과 오탐 정정을 기존 관리자 감사 테이블에 기록한다."""
-    insert_data(cursor, "admin_logs", {
+    from util.audit_logs import redact_content
+    details=redact_content(details)
+    ident=insert_data(cursor, "admin_logs", {
         "admin_id": actor_id, "target_id": target_id, "action": action,
         "details": details[:1500], "created_at": int(time.time()),
     })
+    from util.log_store import from_admin
+    from_admin(cursor,{'id':ident,'admin_id':actor_id,'target_id':target_id,'action':action,
+        'details':details[:1500],'created_at':int(time.time())})
 
 
 def finish_action(db, action_id, outcome, bot_id):

@@ -46,6 +46,8 @@ class LawPage(discord.ui.DynamicItem[discord.ui.Button], template=r'nexus:law:(?
         embed, total = document_embed(self.key, self.page)
         page = max(0, min(self.page, total - 1))
         await interaction.response.edit_message(embed=embed, view=law_view(self.key, page, total))
+        tutorial=interaction.client.get_cog('Tutorial')
+        if tutorial and self.key=='user_rules':tutorial.service.mark(interaction.user.id,'rules_seen')
 
 
 def law_view(key, page, total):

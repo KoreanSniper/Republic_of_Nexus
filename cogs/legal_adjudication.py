@@ -363,6 +363,8 @@ class LegalAdjudication(commands.Cog):
 
     async def error(self, interaction, error):
         """예상 가능한 입력 오류와 내부 오류를 구분해 사용자에게 안내한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         if isinstance(error,(ValueError,discord.app_commands.CheckFailure)):
             text = str(error)
         else:

@@ -87,6 +87,8 @@ class Shops(commands.Cog):
 
     async def error(self, interaction, error):
         """상점 처리 실패를 기록한 뒤 기존 비공개 경제 안내로 전달한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         from util.shop_logging import queue_shop_error
         from util.audit_logs import redact_content
         original=getattr(error,'original',error)

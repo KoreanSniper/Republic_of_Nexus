@@ -289,6 +289,8 @@ class Profiles(commands.Cog):
 
     async def error(self,interaction,error):
         """기술적인 상세는 운영 로그에만 남기고 시민에게는 짧게 안내한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         if isinstance(error,ProfileError):message=str(error)
         else:
             LOGGER.error('프로필 처리 오류',exc_info=(type(error),error,error.__traceback__))

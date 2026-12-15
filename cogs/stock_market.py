@@ -280,6 +280,8 @@ class StockMarketCog(commands.Cog):
 
     async def error(self, interaction, error):
         """실패 이유를 비공개로 보여주고 토큰·운영 자료는 출력하지 않는다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         error = getattr(error,'original',error)
         text = str(error) if isinstance(error,ValueError) else '주식 처리에 실패했습니다. 봇 로그를 확인하세요.'
         if not isinstance(error,ValueError):
@@ -291,6 +293,8 @@ class StockMarketCog(commands.Cog):
 
     async def cog_app_command_error(self, interaction, error):
         """공식 명령 오류도 같은 비공개 안내 경로를 사용한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         await self.error(interaction,error)
 
     def quote_view(self, ident):

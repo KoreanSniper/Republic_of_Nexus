@@ -232,6 +232,8 @@ class System(commands.Cog):
 
     async def explain(self,interaction,error):
         """권한·입력 오류는 이해할 수 있게 안내하고 내부 예외는 추적 번호로 대체한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         text=str(error) if isinstance(error,ValueError) else '운영 처리 오류가 발생했습니다. 추적 번호: '+record_error(self.db,'system.ui',error)
         if interaction.response.is_done():await interaction.followup.send(text[:1900],ephemeral=True)
         else:await interaction.response.send_message(text[:1900],ephemeral=True)

@@ -488,10 +488,14 @@ class Politics(commands.Cog):
 
     async def error(self,interaction,error):
         """비공개 경제 오류 처리기를 재사용한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         await self.bot.get_cog('Economy').cog_app_command_error(interaction,error)
 
     async def cog_app_command_error(self,interaction,error):
         """정치 명령 예외를 개인 안내로 변환한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         await self.error(interaction,getattr(error,'original',error))
 
     async def register_candidate(self,interaction):

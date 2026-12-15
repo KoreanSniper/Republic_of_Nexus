@@ -78,7 +78,7 @@ class RemoteQuestView(discord.ui.View):
         """입장 권한을 확인한 뒤 의뢰 내용·조건·보상·기한만 표시한다."""
         access=quote(self.cog.db.cursor(),self.user,self.region,stamp)
         if access['week']!=self.week or access['access']=='purchase':raise ValueError('열람 기간이 끝났거나 현지 무료열람 조건이 바뀌었습니다. 원격열람 명령을 다시 실행해주세요.')
-        rows=self.cog.db.execute('SELECT id,definition,deadline,accept_until FROM regional_quests WHERE region=? AND week=? ORDER BY id',(self.region,self.week)).fetchall()
+        rows=self.cog.db.execute("SELECT id,definition,deadline,accept_until FROM regional_quests WHERE region=? AND week=? AND json_extract(definition,'$.tutorial_user') IS NULL ORDER BY id",(self.region,self.week)).fetchall()
         entries=[dict(id=row['id'],definition=json.loads(row['definition']),deadline=row['deadline'],accept_until=row['accept_until']) for row in rows]
         pages=max(1,(len(entries)+3)//4);self.page=max(0,min(self.page,pages-1));shown=entries[self.page*4:self.page*4+4]
         self.clear_items()

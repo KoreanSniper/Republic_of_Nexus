@@ -53,7 +53,9 @@
       "create_categories": [
         "관리자"
       ],
-      "match": "contains"
+      "match": "contains",
+      "auto_create": false,
+      "autofill": false
     },
     {
       "key": "MESSAGE_LOG_CHANNEL_ID",
@@ -66,7 +68,9 @@
       "create_categories": [
         "관리자"
       ],
-      "match": "contains"
+      "match": "contains",
+      "auto_create": false,
+      "autofill": false
     },
     {
       "key": "COMMAND_LOG_CHANNEL_ID",
@@ -79,7 +83,9 @@
       "create_categories": [
         "관리자"
       ],
-      "match": "contains"
+      "match": "contains",
+      "auto_create": false,
+      "autofill": false
     },
     {
       "key": "WELCOME_CHANNEL_ID",
@@ -1043,7 +1049,9 @@
         "선거로그",
         "선거기록"
       ],
-      "match": "contains"
+      "match": "contains",
+      "auto_create": false,
+      "autofill": false
     },
     {
       "key": "ELECTION_PRESIDENT_ROLE_ID",

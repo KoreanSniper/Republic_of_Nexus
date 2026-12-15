@@ -179,6 +179,8 @@ class OfficialCommands(commands.Cog):
 
     async def cog_app_command_error(self, interaction, error):
         """기존 경제 오류 처리기를 재사용하여 실패를 비공개로 안내한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         await self.economy().cog_app_command_error(interaction, error)
 
     @sanctions.command(name="경고", description="집행자가 작성한 경고 메시지를 대상에게 임베드 DM으로 보냅니다.")
@@ -301,6 +303,9 @@ class OfficialCommands(commands.Cog):
 async def setup(bot):
     """공식 명령어를 지정된 단일 서버에만 등록한다."""
     await bot.add_cog(OfficialCommands(bot), guild=bot.target_guild)
+    audit=bot.get_cog('AuditLogs')
+    if audit is not None:
+        bot.tree.add_command(audit.logs,guild=bot.target_guild,override=True)
     bot.tree.remove_command('국고',guild=bot.target_guild)
     stock_cog = bot.get_cog('StockMarketCog')
     if stock_cog is not None:

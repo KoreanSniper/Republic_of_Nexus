@@ -23,6 +23,8 @@ SCREENS={'embed':'Embed','fields':'추가 필드','buttons':'버튼','menu':'Sel
 
 async def explain(interaction,error):
     """실패 원인을 개인에게만 안내하고 내부 예외는 로그에 보관한다."""
+    from util.audit_logs import mark_command_failure
+    mark_command_failure(interaction,error)
     if not isinstance(error,ValueError):LOGGER.error('메시지 제작 오류',exc_info=(type(error),error,error.__traceback__))
     text=str(error) if isinstance(error,ValueError) else '메시지를 처리하지 못했습니다. 잠시 후 다시 시도해주세요.'
     if interaction.response.is_done():await interaction.followup.send(text,ephemeral=True,allowed_mentions=discord.AllowedMentions.none())

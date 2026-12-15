@@ -55,6 +55,8 @@ class RegionShopView(discord.ui.View):
             from util.virtual_shop_views import VirtualShopView
             view=VirtualShopView(self.cog,interaction.user.id,self.region)
             await interaction.followup.send(embed=view.render(),view=view,ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
+            tutorial=self.cog.bot.get_cog('Tutorial')
+            if tutorial:tutorial.service.mark(interaction.user.id,'shop_seen')
             return
         config=self.cog.load_catalog()
         stamp=int(time.time())
@@ -62,6 +64,8 @@ class RegionShopView(discord.ui.View):
         from util.state_shop_purchase import RoleProductList
         await interaction.followup.send(embed=self.cog.list_embed(self.region,category,stamp,config),ephemeral=True,
             view=RoleProductList(self.cog.purchases(),interaction.user.id,self.region,category,config,stamp),allowed_mentions=discord.AllowedMentions.none())
+        tutorial=self.cog.bot.get_cog('Tutorial')
+        if tutorial:tutorial.service.mark(interaction.user.id,'shop_seen')
 
     async def on_error(self,interaction,error,item):
         """잘못된 설정과 조회 오류를 기존 비공개 경제 오류 안내로 전달한다."""

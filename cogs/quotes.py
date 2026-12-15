@@ -42,6 +42,8 @@ class Quotes(commands.Cog):
 
     async def cog_app_command_error(self,interaction,error):
         """기존 공통 오류 안내를 사용하여 이미지 내부 처리 내용을 노출하지 않는다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         await self.bot.get_cog('Economy').cog_app_command_error(interaction,error)
 
 

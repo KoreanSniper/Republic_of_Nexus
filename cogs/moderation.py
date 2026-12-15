@@ -94,40 +94,9 @@ class Moderation(commands.Cog):
         LOGGER.warning("처벌 로그 전송 대기: %s", detail)
 
     async def flush_punishment_logs(self):
-        """설정된 단일 서버의 처벌 채널에 미전송 임베드를 보내고 성공 여부를 저장한다."""
-        async with self.notification_lock:
-            rows = db.execute(
-                "SELECT * FROM moderation_notifications WHERE delivered_at IS NULL ORDER BY log_id LIMIT 25"
-            ).fetchall()
-            if not rows:
-                return
-            channel_id = self.bot.punishment_channel_id
-            if channel_id is None:
-                self.save_notification_error(rows, "PUNISHMENT_CHANNEL_ID가 없거나 올바른 숫자가 아닙니다.")
-                return
-            try:
-                channel = self.bot.get_channel(channel_id) or await self.bot.fetch_channel(channel_id)
-                if not isinstance(channel, (discord.TextChannel, discord.Thread)) or not self.is_target_guild(channel.guild):
-                    raise ValueError("처벌 로그 채널은 지정된 서버의 텍스트 채널 또는 스레드여야 합니다.")
-            except (discord.HTTPException, ValueError) as error:
-                self.save_notification_error(rows, str(error) if isinstance(error, ValueError) else api_error(error))
-                return
-            for row in rows:
-                try:
-                    payload = json.loads(row["payload"])
-                    if payload["action"]["guild_id"] != self.bot.target_guild.id:
-                        raise ValueError("다른 서버의 제재 기록은 전송할 수 없습니다.")
-                    message = await channel.send(
-                        embed=self.build_punishment_log(row["log_id"], payload),
-                        allowed_mentions=discord.AllowedMentions.none(),
-                    )
-                except (discord.HTTPException, ValueError) as error:
-                    self.save_notification_error([row], str(error) if isinstance(error, ValueError) else api_error(error))
-                    continue
-                with transaction(db) as cursor:
-                    update_data(cursor, "moderation_notifications", {
-                        "delivered_at": int(time.time()), "message_id": message.id, "error": None,
-                    }, {"log_id": row["log_id"]})
+        """기존 호출을 유지하되 처벌 로그는 DB에만 보존하고 채널에 보내지 않는다."""
+        audit=self.bot.get_cog('AuditLogs')
+        if audit:await audit.flush()
 
     @tasks.loop(seconds=30)
     async def punishment_log_worker(self):
@@ -161,6 +130,8 @@ class Moderation(commands.Cog):
 
     async def cog_app_command_error(self, interaction, error):
         """관리 명령 오류를 비공개로 안내하고 원문 없는 실패 기록을 남긴다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         original = getattr(error, "original", error)
         try:
             with transaction(db) as cursor:
@@ -197,10 +168,6 @@ class Moderation(commands.Cog):
                        ", ".join(missing) if missing else "코드 인텐트 및 서버 권한 확인; 채널별 권한은 집행 시 확인")
         if missing:
             LOGGER.warning("채팅 관리 설정 누락: %s", ", ".join(missing))
-        if self.bot.punishment_channel_id is None:
-            LOGGER.warning("PUNISHMENT_CHANNEL_ID를 설정하면 제재·경고 로그를 채널로 전송합니다.")
-        if not self.punishment_log_worker.is_running():
-            self.punishment_log_worker.start()
 
     @commands.Cog.listener()
     async def on_message(self, message):
@@ -238,6 +205,8 @@ class Moderation(commands.Cog):
         """봇·웹훅·DM·외부 서버를 제외하고 메시지당 집행을 한 번만 예약한다."""
         if not self.is_target_guild(message.guild) or message.author.bot or message.webhook_id:
             return
+        if message.channel.id==int(self.bot.public_config.get('TUTORIAL_CHANNEL_ID') or 0):
+            return
         async with self.lock:
             cursor = db.cursor()
             enabled = select_one(cursor, "settings", {"key": "moderation_enabled"})
@@ -252,6 +221,8 @@ class Moderation(commands.Cog):
             delete_only = message.channel.id == self.exempt_channel_id
             recent = observe_message(db, message, stamp, self.exempt_channel_id)
             detection = await asyncio.to_thread(detect_spam, recent, message.id, message.content or "", stamp) if recent is not None else None
+            tutorial=self.bot.get_cog('Tutorial')
+            if tutorial and not detection and new:tutorial.record_greeting(message)
             if boxes is not None:
                 try:boxes.record_message(message,detection,new=new)
                 except Exception:LOGGER.exception('랜덤박스 메시지 집계 실패')

@@ -297,5 +297,8 @@
         "max": 100
       }
     }
+  },
+  "tutorial": {
+    "completion_reward": 100
   }
 }

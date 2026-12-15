@@ -43,6 +43,8 @@ class ArchivedGoods(commands.Cog):
 
     async def error(self,interaction,error):
         """기존 경제 오류 안내를 사용한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         await self.bot.get_cog('Economy').cog_app_command_error(interaction,error)
 
     async def inventory(self,interaction):

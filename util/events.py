@@ -71,7 +71,7 @@ class EventService:
             if values['deadline']<=now:raise ValueError('이벤트 기한이 지났습니다.')
             cursor.execute('''INSERT INTO irregular_events(guild_id,channel_id,title,description,reward_type,reward_name,deadline,creator_id,created_at,updated_at,request_key)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?)''',(guild,channel,values['title'],values['description'],values['reward_type'],values['reward_name'],values['deadline'],actor,now,now,str(key)))
-            ident=cursor.lastrowid;audit_change(cursor,actor,'이벤트 생성',f'이벤트 #{ident}: {values["title"]}')
+            ident=cursor.lastrowid;audit_change(cursor,actor,'이벤트 생성',json.dumps(values,ensure_ascii=False),target_id=ident)
         return self.get(ident)
 
     def edit(self,ident,actor,revision,values,now=None):
@@ -79,6 +79,7 @@ class EventService:
         now=int(time.time()) if now is None else now
         with transaction(self.db) as cursor:
             if values['deadline']<=now:raise ValueError('이벤트 기한이 지났습니다.')
+            before=cursor.execute('SELECT * FROM irregular_events WHERE id=?',(ident,)).fetchone()
             settlement=cursor.execute('SELECT plan FROM irregular_event_settlements WHERE event_id=?',(ident,)).fetchone()
             if settlement and settlement[0]:raise ValueError('보상 지급이 시작된 이벤트는 수정할 수 없습니다.')
             cursor.execute('DELETE FROM irregular_event_settlements WHERE event_id=?',(ident,))
@@ -86,7 +87,8 @@ class EventService:
                 updated_at=?,revision=revision+1,render_revision=render_revision+1,dirty=1,retry_at=0 WHERE id=? AND revision=? AND status<>'DELETED' ''',
                 (values['title'],values['description'],values['reward_type'],values['reward_name'],values['deadline'],now,ident,revision)).rowcount
             if not changed:raise ValueError('다른 관리자가 수정했거나 삭제된 이벤트입니다. 수정 명령을 다시 실행해주세요.')
-            audit_change(cursor,actor,'이벤트 수정',f'이벤트 #{ident}')
+            differences={key:{'이전':before[key],'이후':value} for key,value in values.items() if before and key in before.keys() and before[key]!=value}
+            audit_change(cursor,actor,'이벤트 수정',json.dumps(differences,ensure_ascii=False),target_id=ident)
         return self.get(ident)
 
     def delete(self,ident,actor,revision):
@@ -96,7 +98,7 @@ class EventService:
             if settlement and settlement[1] and settlement[0]!='COMPLETE':raise ValueError('보상 지급 중에는 이벤트를 삭제할 수 없습니다.')
             changed=cursor.execute("UPDATE irregular_events SET status='DELETED',revision=revision+1,render_revision=render_revision+1,dirty=1,retry_at=0 WHERE id=? AND revision=? AND status<>'DELETED'",(ident,revision)).rowcount
             if not changed:raise ValueError('이미 변경되거나 삭제된 이벤트입니다.')
-            audit_change(cursor,actor,'이벤트 삭제',f'이벤트 #{ident}')
+            audit_change(cursor,actor,'이벤트 삭제',f'이벤트 #{ident}',target_id=ident)
 
     def join_or_confirm(self,ident,user,guild,now=None):
         """미참가자는 참가시키고 기존 참가자는 취소 확인용 판본을 반환한다."""

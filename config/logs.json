@@ -1,0 +1,6 @@
+{
+  "message_content_retention_days": 30,
+  "message_content_max_chars": 1000,
+  "development_file_max_bytes": 5242880,
+  "development_file_backups": 5
+}

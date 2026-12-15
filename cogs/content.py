@@ -19,6 +19,8 @@ LOGGER=logging.getLogger(__name__)
 
 async def explain(interaction,error):
     """이용 가능한 안내만 시민에게 표시하고 내부 오류는 운영 로그에 남긴다."""
+    from util.audit_logs import mark_command_failure
+    mark_command_failure(interaction,error)
     text=str(error) if isinstance(error,ValueError) else '처리하지 못했습니다. 잠시 후 다시 시도해주세요.'
     if not isinstance(error,ValueError):LOGGER.error('수집 콘텐츠 처리 실패',exc_info=(type(error),error,error.__traceback__))
     if interaction.response.is_done():await interaction.followup.send(text,ephemeral=True)
@@ -32,6 +34,8 @@ class ContentButton(discord.ui.Button):
         """정적 게시판은 고정 ID를, 개인 화면은 자동 ID를 사용한다."""
         super().__init__(label=label,style=discord.ButtonStyle.secondary,row=row,custom_id=persistent)
         self.panel,self.action=panel,action
+        if hasattr(panel,'user'):
+            self.custom_id=f'nexus:content:personal:{panel.user}:{panel.screen}:{action}'
 
     async def callback(self,interaction):
         """공통 소유권·시민 검사를 거쳐 화면 동작을 처리한다."""
@@ -45,6 +49,7 @@ class ContentSelect(discord.ui.Select):
         """페이지에 실제 존재하는 선택지만 받는다."""
         super().__init__(placeholder='분류 선택' if kind=='filter' else '상세 정보 선택',options=options,row=row)
         self.panel,self.kind=panel,kind
+        self.custom_id=f'nexus:content:personal:{panel.user}:{panel.screen}:{kind}'
 
     async def callback(self,interaction):
         """선택 값을 소유자 화면에서만 처리한다."""
@@ -101,10 +106,17 @@ class PersonalContent(discord.ui.View):
             title=f'내 업적 · {done}/{len(self.entries)} ({done*100//max(1,len(self.entries))}%)'
         else:
             if self.screen=='quests':
-                rows=db.execute('SELECT * FROM regional_quests WHERE region=? AND week=? AND accept_until>? AND deadline>?',(self.region,week_start(now),now,now)).fetchall()
+                rows=db.execute("SELECT * FROM regional_quests WHERE region=? AND week=? AND accept_until>? AND deadline>? AND json_extract(definition,'$.tutorial_user') IS NULL",(self.region,week_start(now),now,now)).fetchall()
+                tutorial=self.cog.bot.get_cog('Tutorial')
+                if tutorial:
+                    candidates=tutorial.service.candidates(db.cursor(),self.user,now)
+                    if candidates is not None:rows=candidates
                 self.entries=[dict(json.loads(row['definition']),key=row['id'],deadline=row['deadline']) for row in rows]
             else:
                 rows=db.execute('''SELECT r.*,q.definition,q.deadline FROM citizen_quests r JOIN regional_quests q ON q.id=r.quest_id WHERE user_id=? AND r.status='ACTIVE' ORDER BY accepted_at DESC LIMIT 100''',(self.user,)).fetchall()
+                tutorial=self.cog.bot.get_cog('Tutorial')
+                state=tutorial.service.get(self.user) if tutorial else None
+                if state and state['active']:rows=[row for row in rows if row['id']==state['quest_run']]
                 self.entries=[dict(json.loads(row['definition']),key=row['id'],deadline=row['deadline'],status=row['status'],progress=row['progress']) for row in rows]
             statuses={'ACTIVE':'진행 중','DONE':'완료','ABANDONED':'포기','EXPIRED':'기한 종료'}
             lines=[f'**{item["name"]}** · {statuses.get(item.get("status"),"수락 가능")} · {item.get("progress",0)}/{item["target"]}\n완료 기한 <t:{item["deadline"]}:R>' for item in self.entries]
@@ -143,6 +155,7 @@ class PersonalContent(discord.ui.View):
             if action=='search_modal':await interaction.response.send_modal(SearchModal(self));return
             await interaction.response.defer()
             self.cog.service.process_events(self.user)
+            completion_notice=None
             if action=='filter':self.filter=None if value=='all' else value;self.page=0;self.selected=None
             elif action=='search':self.query=value;self.page=0;self.selected=None
             elif action=='detail':self.selected=int(value)
@@ -152,9 +165,19 @@ class PersonalContent(discord.ui.View):
                 if self.selected is None:raise ValueError('퀘스트를 먼저 선택해주세요.')
                 item=self.entries[self.selected];stamp=int(time.time())
                 if action=='accept':self.cog.service.accept(self.user,item['key'],stamp);self.screen='active'
-                else:self.cog.service.close_quest(self.user,item['key'],'abandon' if action=='abandon' else 'complete',stamp)
+                else:
+                    result=self.cog.service.close_quest(self.user,item['key'],'abandon' if action=='abandon' else 'complete',stamp)
+                    if action=='complete' and result=='DONE':
+                        saved=self.cog.service.db.execute('SELECT reward FROM content_rewards WHERE request_key=? AND user_id=?',
+                            ('quest:'+item['key'],self.user)).fetchone()
+                        reward=json.loads(saved['reward']) if saved else {}
+                        label=reward_label(reward,self.cog.service)
+                        completion_notice=f'**{discord.utils.escape_markdown(item["name"])}** 의뢰를 완료했습니다.\n'
+                        completion_notice+=f'완료 보상을 지급했습니다: **{label}**' if label!='별도 보상 없음' else '별도 지급 보상은 없습니다.'
                 self.selected=None
-            await interaction.edit_original_response(embed=self.render(),view=self,allowed_mentions=discord.AllowedMentions.none())
+            embed=self.render()
+            if completion_notice:embed.add_field(name='✅ 퀘스트 완료',value=completion_notice[:1024],inline=False)
+            await interaction.edit_original_response(embed=embed,view=self,allowed_mentions=discord.AllowedMentions.none())
         except Exception as error:await explain(interaction,error)
 
 
@@ -222,6 +245,8 @@ class Content(commands.Cog):
         """프로필 및 지역 게시판에서 인벤토리·업적·퀘스트를 개인 화면으로 연다."""
         try:
             self.require(interaction);await interaction.response.defer(ephemeral=True,thinking=True)
+            tutorial=self.bot.get_cog('Tutorial')
+            if tutorial and screen=='quests':tutorial.service.ensure_quest(interaction.user.id,int(time.time()))
             self.service.process_events(interaction.user.id)
             with transaction(self.db) as cursor:self.service.unlock(cursor,interaction.user.id,int(time.time()))
             panel=PersonalContent(self,interaction.user.id,screen,region)
@@ -238,7 +263,7 @@ class Content(commands.Cog):
             self.require(interaction);await interaction.response.defer(ephemeral=True,thinking=True)
             stamp=int(time.time());access=remote_quote(self.db.cursor(),interaction.user.id,region.value,stamp)
             if not self.db.execute('SELECT 1 FROM quest_weeks WHERE week=?',(access['week'],)).fetchone():raise ValueError('이번 주 퀘스트 목록을 준비 중입니다. 잠시 후 다시 이용해주세요.')
-            count=self.db.execute('SELECT count(*) FROM regional_quests WHERE week=? AND region=?',(access['week'],region.value)).fetchone()[0]
+            count=self.db.execute("SELECT count(*) FROM regional_quests WHERE week=? AND region=? AND json_extract(definition,'$.tutorial_user') IS NULL",(access['week'],region.value)).fetchone()[0]
             reason={'local':'현재 체류 지역이므로 무료입니다. 이동 중에는 현지 무료열람을 이용할 수 없습니다.',
                 'pass':'이번 주 열람권을 보유하고 있어 추가 비용이 없습니다.',
                 'purchase':'결제하면 이 지역의 이번 주 퀘스트를 기간 내 추가 비용 없이 다시 볼 수 있습니다.'}[access['access']]
@@ -267,14 +292,17 @@ class Content(commands.Cog):
                 terminal=guild.get_channel(int(raw)) if str(raw or '').isdigit() else None
                 if role and not role.managed and guild.me and role<guild.me.top_role and isinstance(terminal,discord.TextChannel):regions.add(region)
             self.service.generate_week(regions,{role.id for role in guild.roles},now);self.service.process_events()
-            for run in self.db.execute("SELECT r.id,r.user_id FROM citizen_quests r JOIN regional_quests q ON q.id=r.quest_id WHERE status='ACTIVE' AND deadline<=? LIMIT 50",(now,)).fetchall():
+            exclusion=''
+            if self.db.execute("SELECT 1 FROM sqlite_master WHERE name='tutorial_progress'").fetchone():
+                exclusion=' AND NOT EXISTS(SELECT 1 FROM tutorial_progress t WHERE t.user_id=r.user_id AND t.active=1 AND t.quest_run=r.id)'
+            for run in self.db.execute("SELECT r.id,r.user_id FROM citizen_quests r JOIN regional_quests q ON q.id=r.quest_id WHERE status='ACTIVE' AND deadline<=?"+exclusion+' LIMIT 50',(now,)).fetchall():
                 self.service.close_quest(run['user_id'],run['id'],'expire',now)
             for region,view in self.boards.items():
                 raw=self.bot.public_config.get(f'QUEST_CHANNEL_{region}_ID')
                 if not str(raw or '').isdigit():continue
                 channel=guild.get_channel(int(raw))
                 if not isinstance(channel,discord.ForumChannel) or self.posted.get(region)==(week_start(now),channel.id):continue
-                quests=self.db.execute('SELECT definition,deadline FROM regional_quests WHERE region=? AND week=? AND accept_until>? AND deadline>?',(region,week_start(now),now,now)).fetchall()
+                quests=self.db.execute("SELECT definition,deadline FROM regional_quests WHERE region=? AND week=? AND accept_until>? AND deadline>? AND json_extract(definition,'$.tutorial_user') IS NULL",(region,week_start(now),now,now)).fetchall()
                 lines=[]
                 for quest in quests[:10]:
                     definition=json.loads(quest['definition'])

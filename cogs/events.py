@@ -288,10 +288,14 @@ class Events(commands.Cog):
 
     async def cog_app_command_error(self,interaction,error):
         """슬래시 명령의 오류를 공통 개인 안내로 전달한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         await self.error(interaction,getattr(error,'original',error))
 
     async def error(self,interaction,error):
         """이벤트 오류가 다른 사용자에게 노출되지 않도록 안내한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         await self.economy.cog_app_command_error(interaction,error)
 
 

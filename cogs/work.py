@@ -163,10 +163,14 @@ class Work(commands.Cog):
 
     async def cog_app_command_error(self,interaction,error):
         """작업 오류를 기존 경제 오류 안내기로 전달한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         await self.error(interaction,getattr(error,'original',error))
 
     async def error(self,interaction,error):
         """쿨타임·소유권·잔액 오류를 개인에게만 안내한다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         await self.economy.cog_app_command_error(interaction,error)
 
 

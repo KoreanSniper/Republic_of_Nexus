@@ -102,6 +102,8 @@ def start_trip(db, user_id, quote, request_key, stamp, departure=None, travel_ro
             raise ValueError("출발 지역이 변경되었습니다. 터미널에서 다시 선택하세요.")
         if select_one(cursor, "travel", {"user_id": user_id}):
             raise ValueError("이미 이동 중입니다. 도착 후 다시 신청하세요.")
+        from util.tutorial import sponsor_flight
+        sponsor_flight(cursor,user_id,current,request_key,stamp)
         arrival = stamp + quote["duration_seconds"]
         if arrival >= 2**63:
             raise ValueError("이동 예정 시각의 저장 범위를 초과했습니다.")
@@ -112,6 +114,9 @@ def start_trip(db, user_id, quote, request_key, stamp, departure=None, travel_ro
         data = {"user_id": user_id, "departure": quote["departure"], "destination": quote["destination"],
                 "transport_id": quote["transport_id"], "price": quote["price"], "started_at": stamp, "arrival_at": arrival, "request_key": request_key}
         history_id = insert_data(cursor, "travel_history", {**data, "status": "travelling"})
+        if cursor.execute("SELECT 1 FROM sqlite_master WHERE name='tutorial_flights'").fetchone():
+            cursor.execute('UPDATE tutorial_flights SET history_id=? WHERE request_key=? AND user_id=?',
+                           (history_id,request_key,user_id))
         insert_data(cursor, "travel", {**data, "history_id": history_id, "next_run": stamp, "travel_role_id": travel_role_id})
         result = {"arrival_at": arrival, "price": quote["price"], "history_id": history_id}
         save_request(cursor, request_key, "transport", user_id, parameters, result, stamp)

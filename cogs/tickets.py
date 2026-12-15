@@ -108,6 +108,8 @@ class DeleteTicketView(discord.ui.View):
 
 async def explain(interaction, error):
     """예상 가능한 사용자 오류와 Discord 권한 오류를 구분하여 전달한다."""
+    from util.audit_logs import mark_command_failure
+    mark_command_failure(interaction,error)
     original=getattr(error,'original',error)
     stage=getattr(error,'stage','민원·신고 접수')
     if isinstance(original,ValueError):

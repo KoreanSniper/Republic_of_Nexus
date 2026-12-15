@@ -223,7 +223,9 @@ class ContentService:
                     if details.get('origin'):cursor.execute('INSERT OR IGNORE INTO activity_visits VALUES (?,?,?)',(user,details['origin'],details.get('origin_at',stamp)))
                     regions=cursor.execute('SELECT count(*) FROM activity_visits WHERE user_id=?',(user,)).fetchone()[0]
                     cursor.execute('INSERT INTO activity_metrics VALUES (?,\'regions\',?) ON CONFLICT(user_id,metric) DO UPDATE SET value=excluded.value',(user,regions))
-                for run in cursor.execute("SELECT r.*,q.definition,q.deadline FROM citizen_quests r JOIN regional_quests q ON q.id=r.quest_id WHERE user_id=? AND status='ACTIVE' AND accepted_at<=? AND q.deadline>=?",(user,stamp,stamp)).fetchall():
+                for run in cursor.execute("SELECT r.*,q.definition,q.deadline FROM citizen_quests r JOIN regional_quests q ON q.id=r.quest_id WHERE user_id=? AND status='ACTIVE' AND accepted_at<=?",(user,stamp)).fetchall():
+                    from util.tutorial import pinned_quest
+                    if run['deadline']<stamp and not pinned_quest(cursor,user,run['id']):continue
                     definition=json.loads(run['definition'])
                     if definition['kind']=='delivery' or (definition['kind']!=action and not (definition['kind']=='tour' and action=='travel')):continue
                     if action=='travel' and definition.get('destination') and details.get('region')!=definition['destination']:continue
@@ -271,7 +273,7 @@ class ContentService:
             cursor.execute('INSERT OR IGNORE INTO quest_weeks VALUES (?,?,?)',(week,stamp,seed))
             for region in range(1,11):
                 existing={row[0] for row in cursor.execute('SELECT template_id FROM regional_quests WHERE week=? AND region=?',(week,region))}
-                active_count=cursor.execute('SELECT count(*) FROM regional_quests WHERE week=? AND region=? AND accept_until>? AND deadline>?',(week,region,stamp,stamp)).fetchone()[0]
+                active_count=cursor.execute("SELECT count(*) FROM regional_quests WHERE week=? AND region=? AND accept_until>? AND deadline>? AND json_extract(definition,'$.tutorial_user') IS NULL",(week,region,stamp,stamp)).fetchone()[0]
                 count=self.config['weekly_count_per_region']
                 if count is not None and active_count>=count:continue
                 templates=[]
@@ -291,7 +293,10 @@ class ContentService:
         """실제 지역·이동·선행 조건을 검사한 뒤 한 주차 퀘스트와 전용 물품을 한 번만 등록한다."""
         with transaction(self.db) as cursor:
             account=active_account(cursor,user);quest=cursor.execute('SELECT * FROM regional_quests WHERE id=?',(ident,)).fetchone()
+            from util.tutorial import TutorialService,require_quest_action
+            require_quest_action(cursor,user,accepting=True)
             if not quest or not quest['opens_at']<=stamp<min(quest['accept_until'],quest['deadline']):raise ValueError('지금 수락할 수 없는 퀘스트입니다.')
+            if json.loads(quest['definition']).get('tutorial_user',user)!=user:raise ValueError('본인 실습 의뢰만 수락할 수 있습니다.')
             if account['department']!=quest['region'] or cursor.execute('SELECT 1 FROM travel WHERE user_id=?',(user,)).fetchone():raise ValueError('해당 지역에 도착한 뒤 수락해주세요.')
             definition=json.loads(quest['definition'])
             if definition['kind']=='shop':
@@ -304,6 +309,7 @@ class ContentService:
                 if self.metric(cursor,user,key)<value:raise ValueError('아직 수락 조건을 충족하지 못했습니다.')
             if cursor.execute('SELECT 1 FROM citizen_quests WHERE user_id=? AND quest_id=?',(user,ident)).fetchone():raise ValueError('이미 수락한 주차의 퀘스트입니다.')
             run=uuid.uuid4().hex;watermark=cursor.execute('SELECT COALESCE(max(rowid),0) FROM content_events').fetchone()[0]
+            TutorialService(self.db).select_quest(cursor,user,quest,run,stamp)
             cursor.execute("INSERT INTO citizen_quests(id,user_id,quest_id,status,progress,accepted_at,accepted_event) VALUES (?,?,?,'ACTIVE',0,?,?)",(run,user,ident,stamp,watermark))
             if definition.get('parcel'):
                 item=self.item(cursor,definition['parcel'])
@@ -318,6 +324,13 @@ class ContentService:
             run=cursor.execute('SELECT r.*,q.definition,q.deadline FROM citizen_quests r JOIN regional_quests q ON q.id=r.quest_id WHERE r.id=? AND user_id=?',(run_id,user)).fetchone()
             if not run or run['status']!='ACTIVE':raise ValueError('진행 중인 본인 퀘스트만 처리할 수 있습니다.')
             definition=json.loads(run['definition']);expired=stamp>=run['deadline']
+            from util.tutorial import pinned_quest,require_quest_action
+            if pinned_quest(cursor,user,run_id):
+                if operation=='expire':return 'ACTIVE'
+                require_quest_action(cursor,user,run_id)
+                if operation!='complete':raise ValueError('튜토리얼에서 선택한 의뢰를 먼저 완료해주세요.')
+                expired=False
+            elif operation!='expire':require_quest_action(cursor,user,run_id)
             if operation=='expire' and not expired:raise ValueError('아직 완료 기한이 남아 있습니다.')
             status='EXPIRED' if expired else ('ABANDONED' if operation=='abandon' else 'DONE')
             account=active_account(cursor,user) if status=='DONE' else None

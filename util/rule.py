@@ -103,6 +103,9 @@ class RulesView(discord.ui.View):
             if not interaction.message or not any(item.filename=='leader.png' for item in getattr(interaction.message,'attachments',())):
                 kwargs['attachments']=[leader]
             await interaction.edit_original_response(**kwargs)
+            client=getattr(interaction,'client',None)
+            tutorial=client.get_cog('Tutorial') if client else None
+            if tutorial:tutorial.service.mark(interaction.user.id,'rules_seen')
         except discord.NotFound as error:
             if error.code not in (10008,10015,10062):
                 raise

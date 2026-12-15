@@ -148,6 +148,8 @@ class Economy(commands.Cog):
 
     async def cog_app_command_error(self, interaction, error):
         """거래 실패는 비공개로 안내하고 임의의 부분 지급을 수행하지 않는다."""
+        from util.audit_logs import mark_command_failure
+        mark_command_failure(interaction,error)
         original = getattr(error, "original", error)
         if isinstance(original, (ValueError, app_commands.CheckFailure)):
             message = str(original)
