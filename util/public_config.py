@@ -8,11 +8,16 @@ from util.bot_instance_lock import NexusInstanceLock
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config.json"
+RETIRED_LOG_CHANNELS = frozenset({
+    'MESSAGE_LOG_CHANNEL_ID', 'COMMAND_LOG_CHANNEL_ID',
+    'PUNISHMENT_CHANNEL_ID', 'ELECTION_LOG_CHANNEL_ID',
+})
 
 
 def retired_setting(key):
-    """업데이트 병합으로 돌아온 폐지 기관의 역할·채널 키를 실행 설정에서 제외한다."""
-    kept={'ELECTION_BALLOT_CHANNEL_ID','ELECTION_DEBATE_VOICE_CHANNEL_ID','ELECTION_LOG_CHANNEL_ID',
+    """폐지 기관과 DB 로그 전환으로 사용하지 않는 채널을 실행 설정에서 제외한다."""
+    if key in RETIRED_LOG_CHANNELS:return True
+    kept={'ELECTION_BALLOT_CHANNEL_ID','ELECTION_DEBATE_VOICE_CHANNEL_ID',
           'ELECTION_PRESIDENT_ROLE_ID','ELECTION_ADVERTISING_CATEGORY_ID','ELECTION_CANDIDATES_CHANNEL_ID'}
     return (key.startswith('ELECTION_') and key not in kept) or key in {
         'CIVIL_SERVANT_ROLE_ID','LEGISLATOR_ROLE_ID','LOCAL_CIVIL_SERVANT_ROLE_ID'}

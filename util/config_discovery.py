@@ -83,8 +83,9 @@ def plan_discovery(snapshot,config,rules):
     """기존 값을 덮지 않고 유일한 빈 설정 후보와 검증 문제를 계산한다."""
     changes,issues={},[]
     entities={**snapshot['channels'],**snapshot['roles']}
-    by_key={rule['key']:rule for rule in rules}
+    by_key={rule['key']:rule for rule in rules if not retired_setting(rule['key'])}
     for key in sorted(set(by_key)|set(config)):
+        if retired_setting(key):continue
         rule=by_key.get(key)
         kind=rule['kind'] if rule else expected_kind(key)
         if not kind:
@@ -120,6 +121,7 @@ def plan_discovery(snapshot,config,rules):
     groups={}
     for rule in rules:
         key,group=rule['key'],rule.get('exclusive_group')
+        if retired_setting(key):continue
         value=changes.get(key,config.get(key))
         if group and value and isinstance(value,(str,int)):
             groups.setdefault((group,str(value)),[]).append(key)
