@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "interval_seconds": 15,
+  "member_presence_intent": false,
+  "database_path": "data/runtime/presence.db",
+  "founded_on": "2026-12-02"
+}

@@ -42,14 +42,17 @@ GUILD_ID = PUBLIC_CONFIG.get("NEXUS_GUILD_ID", "")
 class NexusBot(commands.Bot):
     def __init__(self, guild_id: int):
         """단일 서버와 채팅 본문 인텐트를 사용하도록 봇을 초기화한다."""
+        from util.presence_ticker import PresenceTicker,settings as presence_settings
         intents = discord.Intents.default()
         intents.message_content = True
         intents.members = True
+        intents.presences = presence_settings().get('member_presence_intent',False)
         super().__init__(command_prefix=commands.when_mentioned, intents=intents, tree_cls=AuditCommandTree)
         self.target_guild = discord.Object(id=guild_id)
         self.public_config = PUBLIC_CONFIG.copy()
         self._startup_lock = asyncio.Lock()
         self._startup_done = False
+        self.presence_ticker = PresenceTicker(self,'Nexus')
         from util.system_runtime import install_interaction_guard
         install_interaction_guard(self)
         self.apply_public_settings()
@@ -233,6 +236,7 @@ class NexusBot(commands.Bot):
         """접속 상태를 기록하고 기존 규칙 메시지를 초기화한다."""
         if not await self.initialize_services():
             return
+        self.presence_ticker.start()
         print(f"[Nexus] {self.user}({self.user.id}) 로그인 성공", flush=True)
         print(f"[Nexus] ==============================", flush=True)
         print(f"[Nexus] 봇 이름: {self.user.name}", flush=True)
@@ -253,6 +257,15 @@ class NexusBot(commands.Bot):
         print(f"[Nexus] ==============================", flush=True)
         print(f"[Nexus] 봇 준비 완료 (READY)", flush=True)
         await self.setup_rules()
+
+    async def on_disconnect(self):
+        """연결 단절을 공통 전광판에 반영한다."""
+        await self.presence_ticker.disconnected()
+
+    async def close(self):
+        """공유 전광판 작업을 먼저 정리하고 봇 연결을 종료한다."""
+        await self.presence_ticker.close()
+        await super().close()
 
     async def setup_rules(self):
         """재연결 이벤트가 겹쳐도 한 번씩 기존 규칙 메시지를 연결한다."""

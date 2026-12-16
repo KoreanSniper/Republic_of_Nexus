@@ -30,7 +30,7 @@ TRANSACTION_NAMES = {
     "mail_escrow_in": "?? ??? ??",
     'job_salary':'직업 급여','job_seed':'씨앗 구매','job_expansion':'농장 확장',
     'job_equipment':'장비 구매','stock_settlement':'주식 거래 정산',
-    'election_advertising':'광고비 결제','revolution_fee':'혁명 개최 비용',
+    'election_advertising':'광고비 결제','advertising_subscription':'일일 광고 이용료','revolution_fee':'혁명 개최 비용',
     'election_registration':'후보 등록금 납부','election_fee_refund':'후보 등록금 반환',
     'party_founding':'정당 창당비 납부','party_rename':'정당 이름 변경 비용','party_donation':'정당 기부',
     "attendance_reward": "출석 보상", "attendance_repair": "출석 복구비", "random_box_reward": "랜덤박스 보상",

@@ -33,7 +33,9 @@ def source_snapshot(previous=None, project="Nexus"):
                 continue
             relative = path.relative_to(ROOT).as_posix()
             orbit_source = relative.startswith(("orbit/", "tests/test_orbit")) or relative in {"orbit_main.py", "orbit_launcher.py"}
-            if (project == "ORBIT") != orbit_source:
+            decoy_source = relative.startswith(("decoy/", "tests/test_decoy")) or relative == "decoy_main.py"
+            source_project = "ORBIT" if orbit_source else "DECOY" if decoy_source else "Nexus"
+            if project != source_project:
                 continue
             try:
                 snapshot[relative] = hashlib.sha256(path.read_bytes()).hexdigest()

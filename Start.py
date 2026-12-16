@@ -1,4 +1,4 @@
-"""GUI 없이 콘솔 하나에서 Nexus와 ORBIT을 독립적으로 실행한다."""
+"""GUI 없이 콘솔 하나에서 Nexus·ORBIT·DECOY를 독립적으로 실행한다."""
 
 import os
 from pathlib import Path
@@ -62,7 +62,7 @@ def request_stop(process):
 
 
 def stop_bots(children, timeout=12):
-    """두 봇에 동시에 정상 종료를 요청하고 응답하지 않는 자식만 강제 종료한다."""
+    """모든 봇에 동시에 정상 종료를 요청하고 응답하지 않는 자식만 강제 종료한다."""
     writers = {}
     for name, process, reader in children:
         if process.poll() is None:
@@ -97,12 +97,12 @@ def stop_bots(children, timeout=12):
 
 
 def main():
-    """두 봇을 함께 시작하고 Ctrl+C가 오면 함께 종료한다."""
+    """세 봇을 독립적으로 시작하고 Ctrl+C가 오면 함께 종료한다."""
     children = []
     result = 0
-    print_log('Start', 'Nexus · ORBIT 콘솔 실행 · 함께 종료하려면 Ctrl+C')
+    print_log('Start', 'Nexus · ORBIT · DECOY 콘솔 실행 · 함께 종료하려면 Ctrl+C')
     try:
-        for name, filename in (('Nexus', 'main.py'), ('ORBIT', 'orbit_main.py')):
+        for name, filename in (('Nexus', 'main.py'), ('ORBIT', 'orbit_main.py'), ('DECOY', 'decoy_main.py')):
             try:
                 process, reader = spawn_bot(name, ROOT / filename)
                 children.append((name, process, reader))
@@ -125,7 +125,7 @@ def main():
                 break
             time.sleep(0.2)
     except KeyboardInterrupt:
-        print_log('Start', '두 봇을 종료합니다.')
+        print_log('Start', '봇들을 종료합니다.')
     finally:
         # 종료 처리 중 다시 누른 Ctrl+C가 자식 정리를 끊지 않게 한다.
         previous = signal.signal(signal.SIGINT, signal.SIG_IGN)

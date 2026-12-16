@@ -463,12 +463,12 @@ class NexusLauncher:
 
 
 class UnifiedLauncher:
-    """같은 창의 두 독립 실행 패널과 전체 제어를 관리한다."""
+    """같은 창의 세 독립 실행 패널과 전체 제어를 관리한다."""
 
     def __init__(self, window, autostart=True, watch_sources=True):
-        """봇별 로그 탭을 만들고 기본 실행 시 두 프로세스를 각각 시작한다."""
+        """봇별 로그 탭을 만들고 기본 실행 시 세 프로세스를 각각 시작한다."""
         self.window,self.closing,self.finished = window,False,False
-        window.title("Nexus · ORBIT 통합 런처")
+        window.title("Nexus · ORBIT · DECOY 통합 런처")
         window.geometry("1080x800")
         window.minsize(800,650)
         toolbar = ttk.Frame(window,padding=14)
@@ -478,12 +478,12 @@ class UnifiedLauncher:
             button = ttk.Button(toolbar,text=label,command=self.action_callback(action))
             button.pack(side="left",padx=(0,8))
             self.actions.append(button)
-        self.summary = tk.StringVar(value="두 봇을 준비하고 있습니다.")
+        self.summary = tk.StringVar(value="봇들을 준비하고 있습니다.")
         ttk.Label(toolbar,textvariable=self.summary).pack(side="right")
         self.tabs = ttk.Notebook(window)
         self.tabs.pack(fill="both",expand=True,padx=12,pady=(0,12))
         self.panels = {}
-        for name,entrypoint in (("Nexus",ENTRYPOINT),("ORBIT",ROOT/"orbit_main.py")):
+        for name,entrypoint in (("Nexus",ENTRYPOINT),("ORBIT",ROOT/"orbit_main.py"),("DECOY",ROOT/"decoy_main.py")):
             frame = ttk.Frame(self.tabs)
             self.tabs.add(frame,text=name)
             self.panels[name] = NexusLauncher(window,name=name,entrypoint=entrypoint,parent=frame,
@@ -509,13 +509,13 @@ class UnifiedLauncher:
                 getattr(panel,action)()
 
     def refresh(self):
-        """봇별 상태를 탭에 표시하고 두 봇 종료를 확인한 뒤에만 창을 닫는다."""
+        """봇별 상태를 탭에 표시하고 모든 봇 종료를 확인한 뒤에만 창을 닫는다."""
         if self.finished:
             return
         for index,panel in enumerate(self.panels.values()):
             self.tabs.tab(index,text=f"{panel.name} · {panel.status.get()}")
         running = sum(bool(panel.process and panel.process.poll() is None) for panel in self.panels.values())
-        self.summary.set("두 봇의 종료를 기다리는 중" if self.closing else f"실행 중 {running}/2")
+        self.summary.set("모든 봇의 종료를 기다리는 중" if self.closing else f"실행 중 {running}/{len(self.panels)}")
         if self.closing:
             if all(panel.closed for panel in self.panels.values()):
                 self.finished = True
@@ -545,7 +545,7 @@ class UnifiedLauncher:
 
 
 def main():
-    """한 창에서 Nexus와 ORBIT을 동시에 시작하고 독립적으로 제어한다."""
+    """한 창에서 Nexus·ORBIT·DECOY를 동시에 시작하고 독립적으로 제어한다."""
     window = tk.Tk()
     UnifiedLauncher(window)
     window.mainloop()

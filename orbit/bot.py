@@ -92,6 +92,8 @@ class OrbitBot(commands.Bot):
         self.room_panels = {}
         self.discovery_checked = False
         self.debate_service = None
+        from util.presence_ticker import PresenceTicker
+        self.presence_ticker = PresenceTicker(self,'ORBIT')
 
     async def discover_startup_config(self,guild):
         """첫 접속 시 공유 공개 설정을 검사하고 자동 발견된 임시 음성 생성 채널을 반영한다."""
@@ -305,6 +307,7 @@ class OrbitBot(commands.Bot):
         if not guild:
             LOGGER.warning("ORBIT이 지정 서버에 없습니다. 봇 초대를 확인하세요.")
             return
+        self.presence_ticker.start()
         await self.discover_startup_config(guild)
         stamp = time.time()
         present = {member.id:(channel,member) for channel in guild.voice_channels for member in channel.members if not member.bot}
@@ -327,6 +330,7 @@ class OrbitBot(commands.Bot):
 
     async def on_disconnect(self):
         """관측할 수 없는 연결 공백을 추측하지 않고 마지막 관측 시각에 통계 구간을 닫는다."""
+        await self.presence_ticker.disconnected()
         if not self.store_closed and not self.shutting_down:
             for row in self.store.rows("SELECT * FROM voice_sessions"):
                 self.store.voice_change(row["guild_id"],row["user_id"],None,row["seen"])
@@ -420,6 +424,7 @@ class OrbitBot(commands.Bot):
     async def close(self):
         """이 봇의 작업·연결·저장소만 종료하고 Nexus에는 신호를 보내지 않는다."""
         async with self.close_lock:
+            await self.presence_ticker.close()
             self.shutting_down = True
             if self.store_closed:
                 return

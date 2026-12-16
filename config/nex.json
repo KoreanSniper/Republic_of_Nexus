@@ -38,6 +38,9 @@
       }
     }
   },
+  "advertising": {
+    "daily_price": 50
+  },
   "work": {
     "reward": 100
   },

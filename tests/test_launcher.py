@@ -7,11 +7,14 @@ import subprocess
 import io
 import sys
 import time
+import tempfile
+from pathlib import Path
 import unittest
+from contextlib import ExitStack
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from launcher import ROOT
+from launcher import ROOT, source_snapshot
 from launcher_window import MAX_LOG_BATCH, MAX_LOG_LINE, MAX_LOG_ROWS, UnifiedLauncher, display_log_lines
 
 
@@ -38,31 +41,47 @@ class LauncherTests(unittest.TestCase):
             pass
 
     def test_tabs_and_entries(self):
-        """두 로그 탭과 서로 다른 실행 파일이 준비되는지 확인한다."""
-        self.assertEqual(len(self.launcher.tabs.tabs()),2)
+        """세 로그 탭과 서로 다른 실행 파일이 준비되는지 확인한다."""
+        self.assertEqual(len(self.launcher.tabs.tabs()),3)
         self.assertEqual(self.launcher.panels["Nexus"].entrypoint,ROOT/"main.py")
         self.assertEqual(self.launcher.panels["ORBIT"].entrypoint,ROOT/"orbit_main.py")
+        self.assertEqual(self.launcher.panels["DECOY"].entrypoint,ROOT/"decoy_main.py")
         self.assertIsNot(self.launcher.panels["Nexus"].log,self.launcher.panels["ORBIT"].log)
+        self.launcher.refresh()
+        self.assertEqual(self.launcher.summary.get(),'실행 중 0/3')
+
+    def test_source_watch_separates_decoy(self):
+        """디코이 파일 변경이 Nexus·ORBIT 변경으로 잘못 분류되지 않는다."""
+        with tempfile.TemporaryDirectory() as folder, patch('launcher.ROOT',Path(folder)):
+            root = Path(folder)
+            for name in ('main.py','orbit_main.py','decoy_main.py','decoy/bot.py','orbit/bot.py'):
+                target = root/name
+                target.parent.mkdir(parents=True,exist_ok=True)
+                target.write_text('# 테스트 코드',encoding='utf-8')
+            self.assertEqual(set(source_snapshot(project='DECOY')),{'decoy_main.py','decoy/bot.py'})
+            self.assertEqual(set(source_snapshot(project='Nexus')),{'main.py'})
+            self.assertEqual(set(source_snapshot(project='ORBIT')),{'orbit_main.py','orbit/bot.py'})
 
     def test_default_schedules_both_bots(self):
-        """기본 통합 런처가 두 봇의 자동 시작을 각각 예약하는지 검사한다."""
+        """기본 통합 런처가 세 봇의 자동 시작을 각각 예약하는지 검사한다."""
         with patch.object(self.window,"after") as schedule:
             launcher = UnifiedLauncher(self.window,watch_sources=False)
         starts = [call.args[1] for call in schedule.call_args_list if call.args[0]==150]
         self.assertEqual(starts,[panel.start for panel in launcher.panels.values()])
 
     def test_bulk_controls_and_individual_isolation(self):
-        """전체 제어는 양쪽에 전달하고 개별 제어는 다른 패널을 건드리지 않는다."""
-        nexus,orbit = self.launcher.panels.values()
+        """전체 제어는 세 봇에 전달하고 개별 제어는 다른 패널을 건드리지 않는다."""
         for action in ("start","stop","restart"):
-            with patch.object(nexus,action) as first,patch.object(orbit,action) as second:
+            with ExitStack() as stack:
+                calls = [stack.enter_context(patch.object(panel,action)) for panel in self.launcher.panels.values()]
                 self.launcher.perform_all(action)
-                first.assert_called_once()
-                second.assert_called_once()
-        with patch.object(nexus,"restart") as first,patch.object(orbit,"restart") as second:
-            nexus.restart()
-            first.assert_called_once()
-            second.assert_not_called()
+                for call in calls:call.assert_called_once()
+        with ExitStack() as stack:
+            calls = {name:stack.enter_context(patch.object(panel,"restart")) for name,panel in self.launcher.panels.items()}
+            self.launcher.panels['DECOY'].restart()
+            calls['DECOY'].assert_called_once()
+            calls['Nexus'].assert_not_called()
+            calls['ORBIT'].assert_not_called()
 
     def test_spawn_targets_are_separate_hidden_children(self):
         """각 패널이 다른 진입점으로 독립된 숨김 자식을 실행하는지 검사한다."""
@@ -81,7 +100,7 @@ class LauncherTests(unittest.TestCase):
 
     def test_one_bot_crash_does_not_stop_other(self):
         """한 봇이 비정상 종료해도 다른 봇의 실행 상태를 유지한다."""
-        nexus,orbit = self.launcher.panels.values()
+        nexus,orbit = self.launcher.panels["Nexus"],self.launcher.panels["ORBIT"]
         nexus.process = SimpleNamespace(poll=lambda:1,returncode=1)
         orbit.process = SimpleNamespace(poll=lambda:None,pid=22)
         nexus.drain_events()
@@ -91,17 +110,22 @@ class LauncherTests(unittest.TestCase):
         self.assertFalse(orbit.closing)
 
     def test_close_waits_for_both_children(self):
-        """한 패널 종료만으로 창을 닫지 않고 양쪽 종료 후 닫는지 확인한다."""
-        nexus,orbit = self.launcher.panels.values()
-        with patch.object(nexus,"close") as first,patch.object(orbit,"close") as second,patch.object(self.window,"destroy") as destroy:
+        """디코이까지 모든 패널의 종료가 확인돼야 창을 닫는다."""
+        nexus,orbit,decoy = self.launcher.panels.values()
+        with patch.object(nexus,"close") as first,patch.object(orbit,"close") as second,patch.object(decoy,"close") as third,patch.object(self.window,"destroy") as destroy:
             self.launcher.close()
             first.assert_called_once()
             second.assert_called_once()
+            third.assert_called_once()
             nexus.closed,nexus.closing = True,True
             orbit.closing,orbit.busy = True,True
+            decoy.closing,decoy.busy = True,True
             self.launcher.refresh()
             destroy.assert_not_called()
             orbit.closed = True
+            self.launcher.refresh()
+            destroy.assert_not_called()
+            decoy.closed = True
             self.launcher.refresh()
             destroy.assert_called_once()
 
@@ -125,7 +149,7 @@ class LauncherTests(unittest.TestCase):
 
     def test_redaction_and_log_separation(self):
         """로그는 탭별로 분리되고 비밀값 할당 표현은 가려진다."""
-        nexus,orbit = self.launcher.panels.values()
+        nexus,orbit = self.launcher.panels["Nexus"],self.launcher.panels["ORBIT"]
         nexus.append_log("NEXUS_BOT_TOKEN=가짜_검사값")
         orbit.append_log("ORBIT 테스트 로그")
         self.assertNotIn("가짜_검사값","\n".join(nexus.log.get(0,"end")))
@@ -184,11 +208,12 @@ class LauncherTests(unittest.TestCase):
     def test_second_close_forces_only_owned_children(self):
         """종료 대기 중 다시 창을 닫으면 패널별 강제 종료를 요청한다."""
         self.launcher.closing = True
-        nexus,orbit = self.launcher.panels.values()
-        with patch.object(nexus,"force_stop") as first,patch.object(orbit,"force_stop") as second:
+        nexus,orbit,decoy = self.launcher.panels.values()
+        with patch.object(nexus,"force_stop") as first,patch.object(orbit,"force_stop") as second,patch.object(decoy,"force_stop") as third:
             self.launcher.close()
             first.assert_called_once()
             second.assert_called_once()
+            third.assert_called_once()
 
     def test_force_worker_only_kills_supplied_process(self):
         """시스템 전체 프로세스 이름 대신 이 런처가 보관한 자식만 종료한다."""

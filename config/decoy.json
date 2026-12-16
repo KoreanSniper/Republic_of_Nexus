@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "exempt_user_ids": ["1226113319283200010"],
+  "exempt_bot_ids": ["1577653567416967218"],
+  "database_path": "data/decoy/decoy.db",
+  "audit_retry_seconds": 2,
+  "ban_retry_seconds": 15
+}

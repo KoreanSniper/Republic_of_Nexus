@@ -302,9 +302,9 @@ class PrivateControls(discord.ui.View):
         """토론회 텍스트 발언 모달을 연다."""
         await interaction.response.send_modal(PoliticalModal(self,'tts'))
 
-    @discord.ui.button(label='유료 음성 광고')
+    @discord.ui.button(label='일일 광고 신청')
     async def advertisement(self,interaction,button):
-        """현재 정책의 1시간 선불 광고 문구를 입력받는다."""
+        """일일 요금제 텍스트 광고의 신청 문구를 입력받는다."""
         await interaction.response.send_modal(PoliticalModal(self,'ad'))
 
     @discord.ui.button(label='혁명 참가',row=1)
