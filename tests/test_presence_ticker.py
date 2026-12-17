@@ -10,6 +10,7 @@ import tempfile
 from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import AsyncMock,patch
+from aiohttp import ClientConnectionError
 from zoneinfo import ZoneInfo
 
 from util.presence_ticker import TickerStore,PresenceTicker,ROOT
@@ -142,6 +143,59 @@ class MetricsTests(unittest.TestCase):
 
 class RuntimeTests(unittest.IsolatedAsyncioTestCase):
     """가짜 봇으로 상태 전송과 종료만 검사한다."""
+
+    def fake_ticker(self):
+        """실제 서버·파일 없이 연결 전환 시험용 전광판을 만든다."""
+        guild=NS(id=1,member_count=0,categories=[],channels=[],roles=[],members=[],chunked=True,
+                 voice_channels=[],stage_channels=[],get_role=lambda ident:None)
+        bot=NS(is_ready=lambda:True,is_closed=lambda:False,get_guild=lambda ident:guild,latency=0.123,
+               intents=NS(presences=False),cogs={},change_presence=AsyncMock(),_startup_done=True)
+        ticker=PresenceTicker(bot,'Nexus')
+        ticker.store=NS(observe=lambda *args:None,frame=lambda *args:'👥 총인구 1,000명')
+        return ticker,bot
+
+    async def test_closing_transport_waits_then_recovers_same_slot(self):
+        """닫히는 소켓 오류는 대기 처리하고 성공한 재시도만 슬롯 완료로 표시한다."""
+        ticker,bot=self.fake_ticker()
+        bot.change_presence.side_effect=[ClientConnectionError('Cannot write to closing transport'),None]
+        ticker.disconnected=AsyncMock()
+        with patch('util.presence_ticker.load_public_config',return_value={'NEXUS_GUILD_ID':'1'}),patch('util.presence_ticker.time.time',return_value=1500),patch('util.presence_ticker.LOGGER') as logger:
+            await ticker.refresh(1500)
+            self.assertIsNone(ticker.last_slot)
+            self.assertTrue(ticker.connection_waiting)
+            ticker.disconnected.assert_awaited_once()
+            await ticker.refresh(1500)
+            self.assertEqual(ticker.last_slot,100)
+            self.assertFalse(ticker.connection_waiting)
+            logger.exception.assert_not_called()
+
+    async def test_disconnect_during_collection_skips_send(self):
+        """조회 중 연결이 닫혔다면 상태 전송 자체를 생략한다."""
+        ticker,bot=self.fake_ticker()
+        ready={'value':True}
+        bot.is_ready=lambda:ready['value']
+        def disconnect_frame(*args):
+            """문구 조회가 끝나는 순간 가짜 연결을 끊는다."""
+            ready['value']=False
+            return '👥 총인구 1,000명'
+        ticker.store.frame=disconnect_frame
+        with patch('util.presence_ticker.load_public_config',return_value={'NEXUS_GUILD_ID':'1'}),patch('util.presence_ticker.time.time',return_value=1500):
+            await ticker.refresh(1500)
+        bot.change_presence.assert_not_awaited()
+
+    async def test_resume_wakes_existing_worker_and_keeps_unknown_errors(self):
+        """세션 복구는 기존 작업을 깨우며 연결 외 오류는 숨기지 않는다."""
+        ticker,bot=self.fake_ticker()
+        existing=NS(done=lambda:False)
+        ticker.task=existing;ticker.last_slot=99
+        ticker.start()
+        self.assertIs(ticker.task,existing)
+        self.assertTrue(ticker.wakeup.is_set())
+        self.assertIsNone(ticker.last_slot)
+        ticker.task=None
+        bot.change_presence.side_effect=ValueError('잘못된 활동 데이터')
+        with patch('util.presence_ticker.load_public_config',return_value={'NEXUS_GUILD_ID':'1'}),patch('util.presence_ticker.time.time',return_value=1500):
+            with self.assertRaises(ValueError):await ticker.refresh(1500)
 
     async def test_ready_snapshot_and_presence(self):
         """정각 슬롯 문구를 activity로 보내며 재접속 시 같은 인덱스를 사용한다."""

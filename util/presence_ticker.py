@@ -10,9 +10,11 @@ import time
 from datetime import datetime
 
 import discord
+from aiohttp import ClientConnectionError
 from discord.ext import tasks
 
 from util.database_runtime import open_database
+from util.bot_instance_lock import NexusInstanceLock,OperationBusyError
 from util.presence_metrics import guild_snapshot,lines
 from util.public_config import load_public_config
 
@@ -46,16 +48,29 @@ class TickerStore:
 
     def connect(self):
         """각 작업이 짧게 여는 WAL 연결에 공통 테이블을 준비한다."""
-        db=open_database(self.path)
-        db.executescript('''CREATE TABLE IF NOT EXISTS ticker_observations(
+        guard=NexusInstanceLock(self.path.with_suffix('.init.lock'),message='공유 전광판 DB 초기화 대기 중입니다.')
+        deadline=time.monotonic()+3
+        while True:
+            try:
+                guard.__enter__()
+                break
+            except OperationBusyError:
+                if time.monotonic()>=deadline:raise
+                time.sleep(0.02)
+        db=None
+        try:
+            db=open_database(self.path)
+            db.executescript('''CREATE TABLE IF NOT EXISTS ticker_observations(
             name TEXT PRIMARY KEY,seen REAL NOT NULL,payload TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS ticker_frames(slot INTEGER PRIMARY KEY,text TEXT NOT NULL,metric_key TEXT NOT NULL DEFAULT '');
             CREATE TABLE IF NOT EXISTS ticker_anchor(id INTEGER PRIMARY KEY CHECK(id=1),slot INTEGER NOT NULL);''')
-        if 'metric_key' not in {row['name'] for row in db.execute('PRAGMA table_info(ticker_frames)')}:
-            try:db.execute("ALTER TABLE ticker_frames ADD COLUMN metric_key TEXT NOT NULL DEFAULT ''")
-            except sqlite3.OperationalError:
-                if 'metric_key' not in {row['name'] for row in db.execute('PRAGMA table_info(ticker_frames)')}:raise
-        return db
+            if 'metric_key' not in {row['name'] for row in db.execute('PRAGMA table_info(ticker_frames)')}:
+                db.execute("ALTER TABLE ticker_frames ADD COLUMN metric_key TEXT NOT NULL DEFAULT ''")
+            return db
+        except BaseException:
+            if db is not None:db.close()
+            raise
+        finally:guard.__exit__(None,None,None)
 
     def metric_key(self,text):
         """수치가 바뀌어도 같은 통계 종류를 따라갈 수 있는 표시 식별자를 만든다."""
@@ -117,11 +132,14 @@ class PresenceTicker:
         self.task=None
         self.last_slot=None
         self.pending=set()
+        self.wakeup=asyncio.Event()
+        self.connection_waiting=False
 
     def start(self):
         """첫 READY 또는 재접속 시 중복 없이 실행하고 현재 슬롯을 다시 게시한다."""
         if not self.config['enabled']:return
         self.last_slot=None
+        self.wakeup.set()
         if self.task is None or self.task.done():
             self.task=asyncio.create_task(self.run(),name='presence:'+self.name)
 
@@ -145,7 +163,7 @@ class PresenceTicker:
     async def refresh(self,now=None):
         """관측치를 공유한 뒤 자기 높이에 해당하는 공통 문구를 한 번 전송한다."""
         now=time.time() if now is None else now
-        if not self.bot.is_ready():return
+        if not self.bot.is_ready() or self.bot.is_closed():return
         public=load_public_config(self.root/'config.json')
         guild=self.bot.get_guild(int(public['NEXUS_GUILD_ID']))
         if guild is None:return
@@ -156,7 +174,19 @@ class PresenceTicker:
             lambda observations:lines(self.root,public,self.config,observations,now))
         if not text:return
         if int(time.time()//self.config['interval_seconds'])!=int(now//self.config['interval_seconds']):return
-        await self.bot.change_presence(activity=discord.Game(name=text))
+        # 집계 중에도 Gateway 연결 상태가 달라질 수 있으므로 전송 직전에 다시 확인한다.
+        if not self.bot.is_ready() or self.bot.is_closed():return
+        try:
+            await self.bot.change_presence(activity=discord.Game(name=text))
+        except (ClientConnectionError,ConnectionError,discord.ConnectionClosed):
+            if not self.connection_waiting:
+                LOGGER.info('%s 전광판 전송 대기 · Gateway 연결 복구 후 재개합니다.',self.name)
+            self.connection_waiting=True
+            await self.disconnected()
+            return
+        if self.connection_waiting:
+            LOGGER.info('%s 전광판 전송 재개 · 현재 공통 슬롯에 다시 연결했습니다.',self.name)
+        self.connection_waiting=False
         self.last_slot=int(now//self.config['interval_seconds'])
 
     async def run(self):
@@ -169,7 +199,9 @@ class PresenceTicker:
             except asyncio.CancelledError:raise
             except Exception:LOGGER.exception('%s 전광판 갱신 보류',self.name)
             delay=max(0.05,interval-time.time()%interval)
-            await asyncio.sleep(delay)
+            try:await asyncio.wait_for(self.wakeup.wait(),timeout=delay)
+            except asyncio.TimeoutError:pass
+            self.wakeup.clear()
 
     async def disconnected(self):
         """연결 단절을 공유하여 다른 봇이 전체 정상 문구를 새로 만들지 않게 한다."""

@@ -262,6 +262,10 @@ class NexusBot(commands.Bot):
         """연결 단절을 공통 전광판에 반영한다."""
         await self.presence_ticker.disconnected()
 
+    async def on_resumed(self):
+        """세션 복구 때 기존 회전 기준으로 상태 전송을 재개한다."""
+        self.presence_ticker.start()
+
     async def close(self):
         """공유 전광판 작업을 먼저 정리하고 봇 연결을 종료한다."""
         await self.presence_ticker.close()

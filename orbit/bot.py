@@ -328,6 +328,10 @@ class OrbitBot(commands.Bot):
             self.debate_worker.start()
         LOGGER.info("ORBIT 접속 완료")
 
+    async def on_resumed(self):
+        """READY가 다시 발생하지 않는 세션 복구에서도 전광판을 재개한다."""
+        self.presence_ticker.start()
+
     async def on_disconnect(self):
         """관측할 수 없는 연결 공백을 추측하지 않고 마지막 관측 시각에 통계 구간을 닫는다."""
         await self.presence_ticker.disconnected()

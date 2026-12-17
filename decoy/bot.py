@@ -225,3 +225,7 @@ class DecoyBot(discord.Client):
     async def on_disconnect(self):
         """독립 디코이의 연결 단절을 전광판에 공유한다."""
         await self.presence_ticker.disconnected()
+
+    async def on_resumed(self):
+        """세션 복구 시 같은 슬롯의 전광판 전송을 다시 예약한다."""
+        self.presence_ticker.start()
